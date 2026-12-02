@@ -1,0 +1,71 @@
+name: CI
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: shoplab
+          POSTGRES_PASSWORD: shoplab
+          POSTGRES_DB: shoplab_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U shoplab" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://shoplab:shoplab@localhost:5432/shoplab_test
+      JWT_SECRET: ci-secret
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm test
+      - name: API e2e
+        working-directory: apps/api
+        run: pnpm db:migrate && pnpm test:e2e
+      - run: pnpm build
+
+  ui-e2e:
+    runs-on: ubuntu-latest
+    needs: checks
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: shoplab
+          POSTGRES_PASSWORD: shoplab
+          POSTGRES_DB: shoplab
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U shoplab" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://shoplab:shoplab@localhost:5432/shoplab
+      JWT_SECRET: ci-secret
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter api build && pnpm db:migrate && pnpm db:seed
+      - run: node apps/api/dist/main.js &
+      - run: pnpm --filter web exec playwright install --with-deps chromium
+      - run: pnpm --filter web test:e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report
+          path: apps/web/test-results

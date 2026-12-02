@@ -1,0 +1,6 @@
+# Replace with your GitHub username. Required reviewers for sensitive paths.
+*                      @your-github-username
+/.github/              @your-github-username
+/governance/           @your-github-username
+/.claude/settings.json @your-github-username
+/apps/api/src/database/migrations/ @your-github-username

@@ -1,0 +1,65 @@
+# L5: autonomous "digital employee".
+# Label an issue `ai-ready` -> agent plans, implements (api + web), tests, opens a PR and reports.
+# Humans approve and merge (branch protection + CODEOWNERS). Agent can never merge.
+#
+# Setup: secret ANTHROPIC_API_KEY; labels ai-ready, needs-human, needs-human-review, level:L5;
+# branch protection on main (required review + CI). Inputs:
+# https://github.com/anthropics/claude-code-action/blob/main/docs/usage.md
+name: AI Agent (autonomous)
+on:
+  issues:
+    types: [labeled]
+
+concurrency:
+  group: ai-agent-${{ github.event.issue.number }}
+  cancel-in-progress: false
+
+jobs:
+  agent:
+    if: github.event.label.name == 'ai-ready'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45 # time/cost guardrail
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+      id-token: write
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: shoplab
+          POSTGRES_PASSWORD: shoplab
+          POSTGRES_DB: shoplab_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U shoplab" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://shoplab:shoplab@localhost:5432/shoplab_test
+      JWT_SECRET: agent-secret
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm db:migrate
+      - uses: anthropics/claude-code-action@v1
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          track_progress: true # live checklist comment on the issue = audit trail
+          prompt: |
+            You are ShopLab's digital engineer. Handle issue #${{ github.event.issue.number }}.
+            Follow AGENTS.md, CLAUDE.md, governance/scope-charter.md and governance/escalation-and-approval.md.
+
+            0. If the issue is out of scope or ambiguous, or the planner outputs ESCALATE: comment the
+               reason and the questions, add label `needs-human`, and stop.
+            1. Orchestrate: planner -> be-coder and/or fe-coder -> tester -> security-reviewer (if flagged) -> reviewer.
+               DATABASE_URL already points to a migrated test database for e2e tests.
+            2. Only if the reviewer says VERDICT: PASS: open a PR titled "AI: <issue title>" with "Closes #N",
+               labels `level:L5` (+ `needs-human-review` if there is a migration), and the PR template filled,
+               including the KPI table (agent turns, CI attempts, escalations).
+            3. Never merge. End with a short report comment on the issue (what, tests, risks).
+          claude_args: "--max-turns 60"
