@@ -1,0 +1,28 @@
+# Rules changelog · "agent sai → rule mới"
+
+Evidence L2 (và tiếp tục dùng cho weekly review ở L5): mỗi lần agent làm sai, **đừng chỉ sửa code**.
+Tìm vì sao agent sai và sửa *hệ thống* để lần sau nó không sai nữa. Cần **≥3 mục thật**.
+
+## Chọn mức sửa (từ mềm đến cứng)
+
+| Mức | Sửa ở đâu | Dùng khi |
+|---|---|---|
+| 1. Context | `AGENTS.md`, `apps/*/AGENTS.md` | Agent không biết convention (ví dụ: tiền là integer cents) |
+| 2. Skill | `.claude/skills/*/SKILL.md` | Agent biết rule nhưng làm sai **quy trình** nhiều bước (ví dụ: quên thêm entity vào `ENTITIES`) |
+| 3. Hook | `.claude/hooks/` | Rule kiểm tra được bằng máy và agent vẫn hay quên (lint, typecheck, chặn path) |
+| 4. Permission / CI | `.claude/settings.json`, workflow, branch protection | Hậu quả nghiêm trọng, không được phép xảy ra dù chỉ một lần |
+
+Nguyên tắc: sai lần đầu → mức 1–2. Sai lại dù đã có rule → nâng lên mức 3–4.
+
+## Log
+
+| # | Ngày | Task / PR | Agent sai gì | Vì sao sai (root cause) | Sửa gì (mức · file · commit) | Kiểm chứng (task sau, agent làm đúng?) |
+|---|---|---|---|---|---|---|
+| 1 | | | | | | |
+| 2 | | | | | | |
+| 3 | | | | | | |
+
+<!--
+Ví dụ cách ghi (KHÔNG phải evidence thật, xóa khi có mục thật):
+| 1 | 2026-12-04 | B-08 #12 | Viết migration bằng tay, quên thêm `Category` vào `ENTITIES` nên e2e lỗi metadata | Skill `db-migration` không nhắc bước đăng ký entity | Mức 2 · `.claude/skills/db-migration/SKILL.md` thêm bước "add to ENTITIES" · abc1234 | B-15 #20: agent tự thêm `Wishlist` vào `ENTITIES` ✅ |
+-->

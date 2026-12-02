@@ -22,7 +22,7 @@ Each app has its own `AGENTS.md` with app-specific rules: read it before editing
 
 ## Boundaries (see governance/)
 - Never edit: `.github/workflows/`, `governance/`, `.claude/settings.json`, `evidence/kpi/`, `.env*`.
-- Never merge, force-push, or push to `main`.
+- Never merge, force-push, or push to `master`.
 - Existing migrations are immutable. New schema changes need a new migration and the PR label `needs-human-review`.
 - Stop, comment and add label `needs-human` when: the issue is ambiguous, it touches auth/security
   or payments, CI fails 3 times, or the change exceeds 15 files / 500 lines.
