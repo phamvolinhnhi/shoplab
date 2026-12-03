@@ -1,6 +1,7 @@
 # apps/web · React rules
 
-Read the root `AGENTS.md` first. Skills: `add-page`, `write-tests`.
+Read the root `AGENTS.md` first. Skills: `add-page`, `write-tests`, `frontend-design` (visual direction),
+`web-design-guidelines` (UI/a11y review).
 Reference page to copy: `src/pages/CartPage.tsx` (query + mutations + all UI states).
 
 ## Structure
@@ -26,7 +27,9 @@ success, and guest vs logged-in where it matters. Disable submit buttons while `
 
 ## Styling
 - Tailwind utility classes only; no new CSS files, no inline `style`.
-- Stone palette, `rounded-lg` for controls, `rounded-xl` for cards, `text-red-600` for errors.
+- Current tokens are a **draft**: stone palette, `rounded-lg` for controls, `rounded-xl` for cards,
+  `text-red-600` for errors. Follow them in page tasks; only an Owner-approved redesign
+  (`frontend-design` skill) replaces them, and then updates this list.
 - Format money with `formatPrice(cents)`; never format cents by hand.
 
 ## Accessibility

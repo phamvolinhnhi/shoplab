@@ -2,7 +2,14 @@
 
 ## Claude Code specifics
 - Before touching an app, read `apps/api/AGENTS.md` or `apps/web/AGENTS.md`.
-- Use the matching skill instead of improvising: `/add-api-endpoint`, `/add-page`, `/db-migration`, `/write-tests`.
+- Use the matching skill instead of improvising:
+  - build: `/add-api-endpoint`, `/add-page`, `/db-migration`, `/write-tests`, `/fix-bug`, `/bump-deps`
+  - review and hand-off: `/checkout-review` (cart, checkout, orders, payment), `/web-design-guidelines`
+    (UI/a11y), `/open-pr` (after `VERDICT: PASS`), `/escalate` (out of scope, ambiguous or a stop limit)
+  - process: `systematic-debugging` before fixing any failure, `verification-before-completion`
+    before saying "done"
+  - design: `/frontend-design` for setting the visual direction (Owner-led)
+  Third-party skills are listed in `.claude/skills/THIRD_PARTY_NOTICES.md`; project rules win where they differ.
 - Hooks run automatically: ESLint after each edit, typecheck on stop, and a guard on protected paths.
   A hook block is a rule, not a bug: fix the cause, never work around it.
 - Multi-agent flow (L4+): planner → be-coder / fe-coder → tester → security-reviewer (auth, admin,

@@ -44,7 +44,7 @@ Reference feature to copy: `src/cart/` (guarded, DTO, service spec).
 
 ## Migrations
 - Never `synchronize`. Generate: `cd apps/api && pnpm typeorm migration:generate src/database/migrations/<PascalName>`.
-- Read the generated SQL; it must be additive. Test `pnpm db:migrate && pnpm db:revert && pnpm db:migrate`.
+- Read the generated SQL; it must be additive. Test `pnpm db:migrate && pnpm --filter api db:revert && pnpm db:migrate`.
 - Add indexes on new foreign-key columns. Update `src/database/seed.ts` if demo data is needed.
 
 ## Tests
