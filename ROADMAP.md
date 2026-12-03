@@ -75,7 +75,7 @@ Guardrail là CI (`ci.yml`, có Postgres service). Checkpoint review: bạn duy�
 
 **Evidence:**
 - [ ] `workflow.md`: input → các bước → output → checkpoint (vẽ sơ đồ)
-- [ ] 4 PR + transcript phiên agent (`claude -p ... --output-format json > logs/B-12.json`)
+- [ ] 4 PR + transcript phiên agent (`claude -p ... --output-format json > evidence/L3/logs/B-12.json`)
 - [ ] **Time saving**: `pnpm kpi` cho thấy feature fullstack ở L3 tốn ít giờ người hơn L0/L1
 
 **→ Lên L4 khi:** tách vai trò agent, có orchestration, nhiều agent chuyên biệt.
@@ -112,8 +112,8 @@ planner ──► be-coder ─┐
 Bạn chỉ thiết kế mục tiêu, policy, permission, governance, xử lý exception và approve cuối.
 
 1. Điền `governance/*` **trước khi** bật agent
-2. Bật branch protection cho `main`: required review từ CODEOWNERS + CI xanh, không cho bypass
-3. Thêm secret `ANTHROPIC_API_KEY`, bật `ai-agent.yml`
+2. Bật branch protection cho `master`: required review từ CODEOWNERS + CI xanh, không cho bypass
+3. Thêm secret `CLAUDE_CODE_OAUTH_TOKEN`, bật `ai-agent.yml`
 4. Gắn `ai-ready` cho B-20 → B-27 và các issue mới. Gắn cả B-28 và B-29 để **kiểm chứng escalation**
 5. Chạy **≥3 tuần, ≥20 task**. Mỗi tuần review exceptions và cập nhật rules/policy
 

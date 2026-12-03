@@ -11,7 +11,7 @@
 | Mở PR, comment issue/PR | ✅ | ✅ | workflow permissions |
 | Sửa `.github/workflows/`, `governance/`, `.claude/settings.json` | ❌ | ✅ | settings deny + CODEOWNERS |
 | Đọc secrets, `.env` | ❌ | ✅ | settings deny; secret chỉ có trong Actions |
-| Push lên `main`, force push | ❌ | ❌ (qua PR) | branch protection |
+| Push lên `master`, force push | ❌ | ❌ (qua PR) | branch protection |
 | Merge PR | ❌ | ✅ | branch protection: required review từ CODEOWNERS |
 | Deploy production | ❌ | ✅ | environment protection rules |
 | Gọi network tùy ý (`curl`) | ❌ | ✅ | settings deny |

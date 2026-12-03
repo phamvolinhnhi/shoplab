@@ -1,5 +1,5 @@
 # L4: reviewer (+ security reviewer when needed) runs on every PR as a quality gate before human review.
-# Requires secret ANTHROPIC_API_KEY. Inputs: https://github.com/anthropics/claude-code-action/blob/main/docs/usage.md
+# Requires secret CLAUDE_CODE_OAUTH_TOKEN. Inputs: https://github.com/anthropics/claude-code-action/blob/main/docs/usage.md
 name: AI Review
 on:
   pull_request:
@@ -19,7 +19,7 @@ jobs:
           fetch-depth: 0
       - uses: anthropics/claude-code-action@v1
         with:
-          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           prompt: |
             Review PR #${{ github.event.pull_request.number }} in ${{ github.repository }}.
             1. If the diff touches auth, guards, admin, payment, migrations or user data,

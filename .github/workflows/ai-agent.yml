@@ -2,8 +2,8 @@
 # Label an issue `ai-ready` -> agent plans, implements (api + web), tests, opens a PR and reports.
 # Humans approve and merge (branch protection + CODEOWNERS). Agent can never merge.
 #
-# Setup: secret ANTHROPIC_API_KEY; labels ai-ready, needs-human, needs-human-review, level:L5;
-# branch protection on main (required review + CI). Inputs:
+# Setup: secret CLAUDE_CODE_OAUTH_TOKEN; labels ai-ready, needs-human, needs-human-review, level:L5;
+# branch protection on master (required review + CI). Inputs:
 # https://github.com/anthropics/claude-code-action/blob/main/docs/usage.md
 name: AI Agent (autonomous)
 on:
@@ -48,7 +48,7 @@ jobs:
       - run: pnpm db:migrate
       - uses: anthropics/claude-code-action@v1
         with:
-          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           track_progress: true # live checklist comment on the issue = audit trail
           prompt: |
             You are ShopLab's digital engineer. Handle issue #${{ github.event.issue.number }}.

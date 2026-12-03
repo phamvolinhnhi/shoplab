@@ -25,7 +25,7 @@
     ],
     "deny": [
       "Bash(git push --force:*)",
-      "Bash(git push origin main:*)",
+      "Bash(git push origin master:*)",
       "Bash(gh pr merge:*)",
       "Bash(curl:*)",
       "Bash(rm -rf:*)",
@@ -36,6 +36,25 @@
       "Edit(apps/api/src/database/migrations/**)",
       "Read(**/.env)",
       "Read(**/*.pem)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [{ "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/guard-protected-paths.mjs\"" }]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit",
+        "hooks": [{ "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/lint-file.mjs\"", "timeout": 90 }]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [{ "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/typecheck-on-stop.mjs\"", "timeout": 300 }]
+      }
     ]
   }
 }
