@@ -33,25 +33,30 @@ export function median(values) {
  *   4. median L0 human_min, same area                                 (source: l0-area)
  *   5. nothing                        -> excluded from automation %   (source: none)
  * With { manual: true } the CSV value wins whenever present (old behaviour).
- * Returns new rows with `baseline` (number | null) and `baseline_source`.
+ * Returns new rows with `baseline` (number | null), `baseline_source` and `baseline_n` (how many
+ * L0 tasks the median came from, for l0-type / l0-area; otherwise null).
  */
 export function resolveBaselines(rows, { manual = false } = {}) {
   const l0 = rows.filter(isL0);
-  const byType = (area, type) =>
-    median(l0.filter((r) => r.area === area && r.task_type === type).map((r) => num(r.human_min)));
-  const byArea = (area) => median(l0.filter((r) => r.area === area).map((r) => num(r.human_min)));
+  const l0Mins = (pred) => l0.filter(pred).map((r) => num(r.human_min));
 
   return rows.map((r) => {
     const csv = hasValue(r.baseline_min) ? num(r.baseline_min) : null;
-    let baseline = null;
-    let source = 'none';
+    const sameType = l0Mins((x) => x.area === r.area && x.task_type === r.task_type);
+    const sameArea = l0Mins((x) => x.area === r.area);
+    let [baseline, source, n] = [null, 'none', null];
     if (manual && csv !== null) [baseline, source] = [csv, 'manual'];
     else if (isL0(r)) [baseline, source] = [num(r.human_min), 'l0-self'];
-    else if (byType(r.area, r.task_type) !== null) [baseline, source] = [byType(r.area, r.task_type), 'l0-type'];
+    else if (sameType.length) [baseline, source, n] = [median(sameType), 'l0-type', sameType.length];
     else if (csv !== null) [baseline, source] = [csv, 'manual'];
-    else if (byArea(r.area) !== null) [baseline, source] = [byArea(r.area), 'l0-area'];
-    return { ...r, baseline, baseline_source: source };
+    else if (sameArea.length) [baseline, source, n] = [median(sameArea), 'l0-area', sameArea.length];
+    return { ...r, baseline, baseline_source: source, baseline_n: n };
   });
+}
+
+/** Rows whose baseline is the "median" of a single L0 task: one task decides their automation %. */
+export function singleSampleBaselines(rows) {
+  return rows.filter((r) => r.baseline_n === 1);
 }
 
 /** L0 medians per area + task_type, for the report's baseline section. */

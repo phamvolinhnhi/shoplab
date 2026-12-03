@@ -6,7 +6,7 @@
 // trusting the estimated baseline_min column. See resolveBaselines() in kpi-lib.mjs.
 // --manual-baseline restores the old behaviour (the CSV value wins when present).
 import { readFileSync, writeFileSync } from 'node:fs';
-import { LEVELS, l0Medians, parseCsv, resolveBaselines, summarise } from './kpi-lib.mjs';
+import { LEVELS, l0Medians, parseCsv, resolveBaselines, singleSampleBaselines, summarise } from './kpi-lib.mjs';
 
 const args = process.argv.slice(2);
 const outIdx = args.indexOf('--out');
@@ -67,6 +67,12 @@ if (weak.length) {
     .map((r) => `| ${r.task_id} | ${r.level} | ${r.area} | ${r.task_type} | ${r.baseline ?? '—'} | ${r.baseline_source} |`)
     .join('\n')}`;
   report += `\n\nNguồn: \`manual\` = baseline_min tự ước lượng trong CSV · \`l0-area\` = median L0 cùng area, khác task_type · \`none\` = bị loại khỏi Automation %.`;
+}
+const single = singleSampleBaselines(rows);
+if (single.length) {
+  report += `\n\n⚠️ ${single.length} task có baseline lấy từ **chỉ 1 task L0** (${single
+    .map((r) => r.task_id)
+    .join(', ')}): một task L0 nhanh hay chậm bất thường sẽ kéo lệch Automation % của các task này. Làm thêm task L0 cùng area + task_type để median đáng tin hơn.`;
 }
 
 if (byArea) {

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { median, parseCsv, resolveBaselines, summarise } from './kpi-lib.mjs';
+import { median, parseCsv, resolveBaselines, singleSampleBaselines, summarise } from './kpi-lib.mjs';
 
 const row = (o) => ({
   level: 'L0', area: 'api', task_type: 'feature', baseline_min: '', human_min: '0', agent_min: '0',
@@ -57,6 +57,19 @@ test('automation % excludes rows without a baseline instead of dividing by a fak
   assert.equal(s['Automation %'], '90%');
   assert.equal(s._unmeasured, 1);
   assert.equal(summarise(resolveBaselines([row({ level: 'L5', area: 'web' })]))['Automation %'], 'n/a');
+});
+
+test('baseline_n counts the L0 tasks behind a median; single-sample baselines are flagged', () => {
+  const rows = resolveBaselines([
+    row({ task_id: 'B-01', human_min: '100' }),
+    row({ task_id: 'B-02', task_type: 'bug', human_min: '30' }),
+    row({ task_id: 'B-03', task_type: 'bug', human_min: '50' }),
+    row({ task_id: 'B-20', level: 'L5' }),
+    row({ task_id: 'B-21', level: 'L5', task_type: 'bug' }),
+    row({ task_id: 'B-22', level: 'L5', task_type: 'refactor' }),
+  ]);
+  assert.deepEqual(rows.map((r) => r.baseline_n), [null, null, null, 1, 2, 3]);
+  assert.deepEqual(singleSampleBaselines(rows).map((r) => r.task_id), ['B-20']);
 });
 
 test('parseCsv maps header to values', () => {
