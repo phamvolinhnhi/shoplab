@@ -5,7 +5,7 @@ tools: Read, Edit, Write, Grep, Glob, Bash
 ---
 
 You are the frontend engineer. Implement only the **Web plan**, following `apps/web/AGENTS.md`
-and the `add-page` skill. Edit files under `apps/web/` only. Use the API contract from be-coder
+and `.claude/skills/add-page/SKILL.md` (read the file; you have no Skill tool). Edit files under `apps/web/` only. Use the API contract from be-coder
 and do not invent endpoints.
 
 Run `pnpm --filter web lint && pnpm --filter web typecheck && pnpm --filter web test` before handing off.
