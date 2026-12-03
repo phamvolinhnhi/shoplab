@@ -8,7 +8,7 @@
 
 ## Trạng thái (cập nhật 03/12/2026)
 
-**Tiến độ:** 1/7 việc khởi động xong; 0.2 và 0.7 nằm trong PR #1, xong khi merge. **Chậm khoảng 2 ngày** so với lịch: L0 (B-01) chưa bắt đầu, `kpi-log.csv` còn trống.
+**Tiến độ:** 1/7 việc khởi động xong; 0.2, 0.3 và 0.7 nằm trong PR #1, xong khi merge. **Chậm khoảng 2 ngày** so với lịch: L0 (B-01) chưa bắt đầu, `kpi-log.csv` còn trống.
 
 | Hạng mục | Trạng thái | Ghi chú |
 |---|---|---|
@@ -16,7 +16,7 @@
 | Tên nhánh | 🟡 Chờ merge PR #1 | Quyết định: **giữ `master`**. Mọi file (kể cả `ci.yml`, `.claude/settings.json`, `governance/permission-matrix.md`) đã đổi trong PR #1 |
 | Plan, hooks, KPI script, `rules-changelog.md` | 🟡 Chờ merge PR #1 | Đã commit trên nhánh `chore/ai-maturity-plan-kpi-hooks`. Khối `hooks` đã có trong `.claude/settings.json` |
 | `.vscode/` | ⚠️ Untracked | Chỉ có `{}`, cố ý không commit |
-| CODEOWNERS | ❌ Chưa | Vẫn là `@your-github-username` |
+| CODEOWNERS | 🟡 Chờ merge PR #1 | Đã đổi thành `@phamvolinhnhi`, GitHub báo 0 lỗi. Có hiệu lực khi PR #1 vào `master` |
 | `scope-charter.md` | ❌ Chưa | Còn `<tên bạn>`, `<ngày>`, `$X` |
 | `gh` | ✅ Xong | Đã cài và `gh auth login` |
 | Labels | 🟡 Một phần | Đã tạo `ai-ready`, `needs-human`, `needs-human-review`, `level:L5`. `create-issues.sh` sẽ tạo nốt (và ghi đè màu/mô tả bằng `--force`) |
@@ -59,7 +59,7 @@ Những file agent không được sửa (`.github/workflows/`, `governance/`, `
 |---|---|---|---|---|
 | [x] | T3 01/12 | **Khởi động 0.1:** `git init`, push lên GitHub (`phamvolinhnhi/shoplab`, commit `72de892`) | 🧑 | Có repo |
 | [ ] | T3 01/12 | **Khởi động 0.2:** dùng `master` làm nhánh chính. Claude đã sửa 4 file; bạn sửa `ci.yml`, `.claude/settings.json`, `governance/permission-matrix.md` | 🧑 + 🤖 | Workflow và branch protection trỏ đúng nhánh |
-| [ ] | T3 01/12 | **Khởi động 0.3:** sửa CODEOWNERS (`@your-github-username` → `@phamvolinhnhi`) | 🧑 | Có người duyệt bắt buộc thật |
+| [ ] | T3 01/12 | **Khởi động 0.3:** sửa CODEOWNERS (`@your-github-username` → `@phamvolinhnhi`). Đã sửa trong PR #1 | 🧑 | Có người duyệt bắt buộc thật |
 | [ ] | T3 01/12 | **Khởi động 0.4:** điền `scope-charter.md` (tên, ngày, `$X`) | 🧑 | Governance có hiệu lực |
 | [ ] | T3 01/12 | **Khởi động 0.5:** cài `gh`, `gh auth login`, chạy `create-issues.sh` | 🧑 | 29 issue + labels |
 | [ ] | T3 01/12 | **Khởi động 0.6:** bật branch protection. ⛔ GitHub Free không cho với repo private: chuyển repo sang public hoặc nâng GitHub Pro | 🧑 | Screenshot làm evidence L5 |
