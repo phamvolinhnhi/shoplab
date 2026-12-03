@@ -6,22 +6,25 @@
 
 **Cách đọc file:** bổ sung cho [ROADMAP.md](../ROADMAP.md). ROADMAP nói mỗi level cần gì; file này nói làm gì, ai làm, ngày nào.
 
-## Trạng thái (cập nhật 02/12/2026)
+## Trạng thái (cập nhật 03/12/2026)
 
-**Tiến độ:** 1/7 việc khởi động xong. **Chậm khoảng 1 ngày** so với lịch: L0 (B-01) chưa bắt đầu, `kpi-log.csv` còn trống.
+**Tiến độ:** 1/7 việc khởi động xong; 0.2 và 0.7 nằm trong PR #1, xong khi merge. **Chậm khoảng 2 ngày** so với lịch: L0 (B-01) chưa bắt đầu, `kpi-log.csv` còn trống.
 
 | Hạng mục | Trạng thái | Ghi chú |
 |---|---|---|
-| Git + GitHub remote | ✅ Xong | `origin` = `phamvolinhnhi/shoplab`, 1 commit `init` |
-| Tên nhánh | 🟡 Đang xử lý | Quyết định: **giữ `master`**. Claude đã đổi trong `AGENTS.md`, `ROADMAP.md`, `reviewer.md`, `security-reviewer.md`. Bạn còn phải sửa 3 file bị cấm agent sửa: `ci.yml`, `.claude/settings.json`, `governance/permission-matrix.md` |
-| `docs/`, `.vscode/` | ⚠️ Untracked | Plan chưa được commit |
+| Git + GitHub remote | ✅ Xong | `origin` = `phamvolinhnhi/shoplab` |
+| Tên nhánh | 🟡 Chờ merge PR #1 | Quyết định: **giữ `master`**. Mọi file (kể cả `ci.yml`, `.claude/settings.json`, `governance/permission-matrix.md`) đã đổi trong PR #1 |
+| Plan, hooks, KPI script, `rules-changelog.md` | 🟡 Chờ merge PR #1 | Đã commit trên nhánh `chore/ai-maturity-plan-kpi-hooks`. Khối `hooks` đã có trong `.claude/settings.json` |
+| `.vscode/` | ⚠️ Untracked | Chỉ có `{}`, cố ý không commit |
 | CODEOWNERS | ❌ Chưa | Vẫn là `@your-github-username` |
 | `scope-charter.md` | ❌ Chưa | Còn `<tên bạn>`, `<ngày>`, `$X` |
-| Issues + labels | ❓ Chưa xác minh được | Máy chưa cài `gh`, nên `create-issues.sh` chưa thể chạy từ đây |
-| Branch protection, secret `CLAUDE_CODE_OAUTH_TOKEN` | ❓ Chưa xác minh được | Cần `gh` hoặc kiểm tra trên GitHub |
+| `gh` | ✅ Xong | Đã cài và `gh auth login` |
+| Labels | 🟡 Một phần | Đã tạo `ai-ready`, `needs-human`, `needs-human-review`, `level:L5`. `create-issues.sh` sẽ tạo nốt (và ghi đè màu/mô tả bằng `--force`) |
+| Issues | ❌ Chưa | 0 issue: chưa chạy `create-issues.sh` |
+| Secret `CLAUDE_CODE_OAUTH_TOKEN` + Claude GitHub App | ✅ Xong | Dùng gói Claude Pro thay cho `ANTHROPIC_API_KEY`. AI Review chỉ chạy thật sau khi PR #1 merge (action từ chối chạy workflow khác với bản trên `master`) |
+| Branch protection | ⛔ Bị chặn | Repo private trên GitHub Free: API trả về "Upgrade to GitHub Pro or make this repository public". Cần chọn: public repo, GitHub Pro, hoặc ghi nhận rủi ro (xem bước 0.6) |
 | L0: B-01..B-03 | ❌ Chưa | `kpi-log.csv` trống |
-| Việc Claude hạn 03/12 (`rules-changelog.md`, hooks) | ✅ Xong 02/12 | Chưa commit. Hooks chỉ chạy sau khi bạn dán khối `hooks` vào `.claude/settings.json` |
-| Việc Claude hạn 01–02/12 (`.gitignore`, `kpi-report.mjs`) | ✅ Xong 02/12 | Chưa commit. `evidence/kpi/README.md` (agent không được sửa) nên thêm 1 dòng: baseline giờ tự tính từ L0, cột `baseline_min` chỉ là dự phòng |
+| `evidence/kpi/README.md` | ❌ Chưa | Agent không được sửa: bạn thêm 1 dòng "baseline giờ tự tính từ L0, cột `baseline_min` chỉ là dự phòng" |
 
 ## 1. Giả định và đánh đổi
 
@@ -59,7 +62,7 @@ Những file agent không được sửa (`.github/workflows/`, `governance/`, `
 | [ ] | T3 01/12 | **Khởi động 0.3:** sửa CODEOWNERS (`@your-github-username` → `@phamvolinhnhi`) | 🧑 | Có người duyệt bắt buộc thật |
 | [ ] | T3 01/12 | **Khởi động 0.4:** điền `scope-charter.md` (tên, ngày, `$X`) | 🧑 | Governance có hiệu lực |
 | [ ] | T3 01/12 | **Khởi động 0.5:** cài `gh`, `gh auth login`, chạy `create-issues.sh` | 🧑 | 29 issue + labels |
-| [ ] | T3 01/12 | **Khởi động 0.6:** bật branch protection | 🧑 | Screenshot làm evidence L5 |
+| [ ] | T3 01/12 | **Khởi động 0.6:** bật branch protection. ⛔ GitHub Free không cho với repo private: chuyển repo sang public hoặc nâng GitHub Pro | 🧑 | Screenshot làm evidence L5 |
 | [ ] | T3 01/12 | **Khởi động 0.7:** commit `docs/ai-maturity-plan.md` (đang untracked) | 🧑 | Plan nằm trong repo |
 | [ ] | T3 01/12 | **L0:** bắt đầu B-01 (tắt AI) | 🧑 | |
 | [ ] | T4 02/12 | **L0:** B-02, B-03. Ghi 3 dòng KPI | 🧑 | Baseline xong |

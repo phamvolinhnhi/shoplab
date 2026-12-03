@@ -10,11 +10,15 @@ them on every matching event, and exit code 2 blocks the action and sends the re
 | `guard-protected-paths.mjs` | PreToolUse `Bash` | Blocks shell writes (`sed -i`, `>`, `rm`, `mv`, `cp`, `tee`, `git checkout --`...) to human-only paths. `settings.json` `deny` only covers the Edit/Write tools, not Bash | L5: permission enforced, "agent bị từ chối" log |
 
 Logic lives in `lib.mjs` and is tested by `hooks.test.mjs` (runs in `pnpm test`).
-The guard is best-effort (pattern based), not a sandbox: branch protection and CODEOWNERS remain the real gate.
+The guard splits the command into simple commands (quote-aware) and checks each one on its own, so
+quoted text such as `gh pr comment --body "... governance/ ..."` and read-only commands are never blocked.
+It is best-effort, not a sandbox (`python -c`, `node -e`, `git apply` are not caught): branch
+protection and CODEOWNERS remain the real gate.
 
-## Install (human only: agents may not edit `.claude/settings.json`)
+## Install
 
-Add this `hooks` key next to `permissions` in `.claude/settings.json`:
+Already installed: `.claude/settings.json` has the `hooks` key below, next to `permissions`.
+Only a human may change it (agents may not edit `.claude/settings.json`). For reference:
 
 ```json
   "hooks": {
