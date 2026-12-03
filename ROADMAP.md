@@ -113,7 +113,7 @@ Bạn chỉ thiết kế mục tiêu, policy, permission, governance, xử lý e
 
 1. Điền `governance/*` **trước khi** bật agent
 2. Bật branch protection cho `master`: required review từ CODEOWNERS + CI xanh, không cho bypass
-3. Thêm secret `ANTHROPIC_API_KEY`, bật `ai-agent.yml`
+3. Thêm secret `CLAUDE_CODE_OAUTH_TOKEN`, bật `ai-agent.yml`
 4. Gắn `ai-ready` cho B-20 → B-27 và các issue mới. Gắn cả B-28 và B-29 để **kiểm chứng escalation**
 5. Chạy **≥3 tuần, ≥20 task**. Mỗi tuần review exceptions và cập nhật rules/policy
 

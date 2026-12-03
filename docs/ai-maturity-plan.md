@@ -18,7 +18,7 @@
 | CODEOWNERS | ❌ Chưa | Vẫn là `@your-github-username` |
 | `scope-charter.md` | ❌ Chưa | Còn `<tên bạn>`, `<ngày>`, `$X` |
 | Issues + labels | ❓ Chưa xác minh được | Máy chưa cài `gh`, nên `create-issues.sh` chưa thể chạy từ đây |
-| Branch protection, secret `ANTHROPIC_API_KEY` | ❓ Chưa xác minh được | Cần `gh` hoặc kiểm tra trên GitHub |
+| Branch protection, secret `CLAUDE_CODE_OAUTH_TOKEN` | ❓ Chưa xác minh được | Cần `gh` hoặc kiểm tra trên GitHub |
 | L0: B-01..B-03 | ❌ Chưa | `kpi-log.csv` trống |
 | Việc Claude hạn 03/12 (`rules-changelog.md`, hooks) | ✅ Xong 02/12 | Chưa commit. Hooks chỉ chạy sau khi bạn dán khối `hooks` vào `.claude/settings.json` |
 | Việc Claude hạn 01–02/12 (`.gitignore`, `kpi-report.mjs`) | ✅ Xong 02/12 | Chưa commit. `evidence/kpi/README.md` (agent không được sửa) nên thêm 1 dòng: baseline giờ tự tính từ L0, cột `baseline_min` chỉ là dự phòng |
@@ -86,7 +86,7 @@ Những file agent không được sửa (`.github/workflows/`, `governance/`, `
 
 | | Ngày | Việc | Ai | Kết quả |
 |---|---|---|---|---|
-| [ ] | T3 08/12 | Dán các workflow; thêm secret `ANTHROPIC_API_KEY`; đặt `AI Review` thành required check | 🧑 | Hệ thống L5 bật |
+| [ ] | T3 08/12 | Dán các workflow; thêm secret `CLAUDE_CODE_OAUTH_TOKEN`; đặt `AI Review` thành required check | 🧑 | Hệ thống L5 bật |
 | [ ] | T4 09/12 | **Smoke test** với B-20: label → plan → PR → CI → AI Review → approve. Sửa lỗi cấu hình | 🧑 + 🤖 | 1 task end-to-end chạy được |
 | [ ] | T5 10/12 | Tạo thêm khoảng 10 issue (agent đề xuất từ coverage gap, TODO, monitoring; bạn duyệt). **Batch 1:** gắn `ai-ready` cho khoảng 6 task | 🧑 | L5 bắt đầu tính |
 | [ ] | T6–CN 11–13/12 | **Batch 2:** khoảng 6 task + các task kiểm chứng escalation (B-14, B-19, B-28, B-29) | 🧑 | Escalation có evidence |
