@@ -8,21 +8,24 @@
 
 ## Trạng thái (cập nhật 03/12/2026)
 
-**Tiến độ:** 1/7 việc khởi động xong; 0.2, 0.3 và 0.7 nằm trong PR #1, xong khi merge. **Chậm khoảng 2 ngày** so với lịch: L0 (B-01) chưa bắt đầu, `kpi-log.csv` còn trống.
+**Tiến độ:** 2/7 việc khởi động xong (0.1, 0.6); 0.2, 0.3 và 0.7 nằm trong PR #1 (CI + AI Review xanh, sẵn sàng merge). Còn 0.4 (`scope-charter.md`) và 0.5 (issues). **Chậm khoảng 2 ngày** so với lịch: L0 (B-01) chưa bắt đầu, `kpi-log.csv` còn trống. Ngày buffer 07/12 gần như chắc chắn sẽ bị dùng cho L0–L4.
 
 | Hạng mục | Trạng thái | Ghi chú |
 |---|---|---|
 | Git + GitHub remote | ✅ Xong | `origin` = `phamvolinhnhi/shoplab` |
 | Tên nhánh | 🟡 Chờ merge PR #1 | Quyết định: **giữ `master`**. Mọi file (kể cả `ci.yml`, `.claude/settings.json`, `governance/permission-matrix.md`) đã đổi trong PR #1 |
 | Plan, hooks, KPI script, `rules-changelog.md` | 🟡 Chờ merge PR #1 | Đã commit trên nhánh `chore/ai-maturity-plan-kpi-hooks`. Khối `hooks` đã có trong `.claude/settings.json` |
-| `.vscode/` | ⚠️ Untracked | Chỉ có `{}`, cố ý không commit |
+| `.vscode/` | ✅ Ignored | Chỉ có `{}`; `.gitignore` đã bỏ qua `.vscode/` (PR #1) |
 | CODEOWNERS | 🟡 Chờ merge PR #1 | Đã đổi thành `@phamvolinhnhi`, GitHub báo 0 lỗi. Có hiệu lực khi PR #1 vào `master` |
 | `scope-charter.md` | ❌ Chưa | Còn `<tên bạn>`, `<ngày>`, `$X` |
 | `gh` | ✅ Xong | Đã cài và `gh auth login` |
 | Labels | 🟡 Một phần | Đã tạo `ai-ready`, `needs-human`, `needs-human-review`, `level:L5`. `create-issues.sh` sẽ tạo nốt (và ghi đè màu/mô tả bằng `--force`) |
 | Issues | ❌ Chưa | 0 issue: chưa chạy `create-issues.sh` |
-| Secret `CLAUDE_CODE_OAUTH_TOKEN` + Claude GitHub App | ✅ Xong | Dùng gói Claude Pro thay cho `ANTHROPIC_API_KEY`. AI Review chỉ chạy thật sau khi PR #1 merge (action từ chối chạy workflow khác với bản trên `master`) |
-| Branch protection | ⛔ Bị chặn | Repo private trên GitHub Free: API trả về "Upgrade to GitHub Pro or make this repository public". Cần chọn: public repo, GitHub Pro, hoặc ghi nhận rủi ro (xem bước 0.6) |
+| Secret `CLAUDE_CODE_OAUTH_TOKEN` + Claude GitHub App | ✅ Xong | Dùng gói Claude Pro thay cho `ANTHROPIC_API_KEY`. App đã cài (lỗi "not installed" không còn). AI Review chỉ chạy thật sau khi PR #1 merge: trên PR #1 job `review` xanh nhưng **bị bỏ qua** (action từ chối chạy workflow khác với bản trên `master`) |
+| Repo visibility | ✅ Public | Chuyển sang public để dùng ruleset miễn phí |
+| Branch protection (ruleset) | ✅ Bật | Ruleset `ruleset` (active) trên nhánh mặc định: cấm xóa nhánh, cấm force push, bắt buộc PR, review của Code Owners, 0 approval bắt buộc, bỏ review cũ khi có push mới; required checks `checks`, `ui-e2e`, `review`. Bypass: role Admin, chỉ qua PR |
+| ⚠️ Bypass cho Admin | ❌ Chưa ghi nhận | ROADMAP yêu cầu "không cho bypass". Lý do lệch: GitHub không cho tự duyệt PR của chính mình. Cần ghi lý do vào `governance/` (bạn tự sửa) |
+| ⚠️ Required check `review` | 🟡 Chưa chặn được verdict | Job `review` xanh cả khi bị bỏ qua lẫn khi `VERDICT: FAIL`, nên chưa chặn được PR xấu. Sửa bằng việc 06/12 (job fail khi `VERDICT: FAIL`) |
 | L0: B-01..B-03 | ❌ Chưa | `kpi-log.csv` trống |
 | `evidence/kpi/README.md` | ❌ Chưa | Agent không được sửa: bạn thêm 1 dòng "baseline giờ tự tính từ L0, cột `baseline_min` chỉ là dự phòng" |
 
@@ -33,7 +36,7 @@
 | Thời gian của bạn | Khoảng **65–70 giờ** trong 3 tuần: tuần 1 khoảng 30h (gần full-time), tuần 2 khoảng 20h, tuần 3 khoảng 15h |
 | Bắt đầu / kết thúc | Thứ Ba 01/12/2026 → Thứ Hai 21/12/2026 |
 | L1–L4 | Mỗi level **2 PR** + evidence tối thiểu (thay cho 4 PR như ROADMAP) |
-| L5 chạy thật | **Khoảng 12 ngày (10/12 → 21/12), ≥20 task, 2 lần review hằng tuần.** ROADMAP ghi ≥3 tuần, nên đây là điểm lệch duy nhất so với ROADMAP. Bù lại bằng số task và audit trail đầy đủ |
+| L5 chạy thật | **Khoảng 12 ngày (10/12 → 21/12), ≥20 task, 2 lần review hằng tuần.** ROADMAP ghi ≥3 tuần. Bù lại bằng số task và audit trail đầy đủ. Điểm lệch thứ hai: ruleset cho Admin bypass qua PR (xem Trạng thái) |
 | Task L1–L4 chưa làm | Chuyển sang **pool L5** nên vẫn được dùng, không bỏ |
 
 **Rủi ro khi làm dồn L1–L4:** framework đánh giá theo "cách làm việc hằng ngày". Cách giảm rủi ro: trong suốt giai đoạn L5, bạn vẫn dùng hằng ngày rules, skills, hooks (L2), lệnh chạy 1 bước (L3) và quality gate (L4). Evidence sử dụng hằng ngày vì vậy tiếp tục tích lũy trong L5.
@@ -58,16 +61,16 @@ Những file agent không được sửa (`.github/workflows/`, `governance/`, `
 | | Ngày | Việc | Ai | Kết quả |
 |---|---|---|---|---|
 | [x] | T3 01/12 | **Khởi động 0.1:** `git init`, push lên GitHub (`phamvolinhnhi/shoplab`, commit `72de892`) | 🧑 | Có repo |
-| [ ] | T3 01/12 | **Khởi động 0.2:** dùng `master` làm nhánh chính. Claude đã sửa 4 file; bạn sửa `ci.yml`, `.claude/settings.json`, `governance/permission-matrix.md` | 🧑 + 🤖 | Workflow và branch protection trỏ đúng nhánh |
+| [ ] | T3 01/12 | **Khởi động 0.2:** dùng `master` làm nhánh chính. Đã đổi hết tham chiếu `main` trong PR #1 | 🧑 + 🤖 | Workflow và branch protection trỏ đúng nhánh |
 | [ ] | T3 01/12 | **Khởi động 0.3:** sửa CODEOWNERS (`@your-github-username` → `@phamvolinhnhi`). Đã sửa trong PR #1 | 🧑 | Có người duyệt bắt buộc thật |
 | [ ] | T3 01/12 | **Khởi động 0.4:** điền `scope-charter.md` (tên, ngày, `$X`) | 🧑 | Governance có hiệu lực |
 | [ ] | T3 01/12 | **Khởi động 0.5:** cài `gh`, `gh auth login`, chạy `create-issues.sh` | 🧑 | 29 issue + labels |
-| [ ] | T3 01/12 | **Khởi động 0.6:** bật branch protection. ⛔ GitHub Free không cho với repo private: chuyển repo sang public hoặc nâng GitHub Pro | 🧑 | Screenshot làm evidence L5 |
-| [ ] | T3 01/12 | **Khởi động 0.7:** commit `docs/ai-maturity-plan.md` (đang untracked) | 🧑 | Plan nằm trong repo |
+| [x] | T3 01/12 | **Khởi động 0.6:** bật branch protection: repo chuyển public, ruleset active (03/12). Còn chụp screenshot | 🧑 | Screenshot làm evidence L5 |
+| [ ] | T3 01/12 | **Khởi động 0.7:** commit `docs/ai-maturity-plan.md`. Đã commit trong PR #1 | 🧑 | Plan nằm trong repo |
 | [ ] | T3 01/12 | **L0:** bắt đầu B-01 (tắt AI) | 🧑 | |
 | [ ] | T4 02/12 | **L0:** B-02, B-03. Ghi 3 dòng KPI | 🧑 | Baseline xong |
 | [ ] | T5 03/12 | **L1:** B-04, B-05 bằng chat web + ≥5 prompt | 🧑 | Evidence L1 |
-| [ ] | T6 04/12 | **L2:** dán hooks; B-08, B-10 bằng Claude Code; ≥3 mục changelog; viết 1 skill | 🧑 + 🤖 | Evidence L2 |
+| [ ] | T6 04/12 | **L2:** B-08, B-10 bằng Claude Code; ≥3 mục changelog; viết 1 skill | 🧑 + 🤖 | Evidence L2 |
 | [ ] | T7 05/12 | **L3:** B-12, B-13, mỗi task chạy bằng 1 lệnh `scripts/agent-run.sh` | 🧑 + 🤖 | Evidence L3 |
 | [ ] | CN 06/12 | **L4:** B-16 (có security-reviewer), B-18 bằng multi-agent | 🧑 + 🤖 | Evidence L4 |
 | [ ] | T2 07/12 | **Buffer:** hoàn thiện evidence L0–L4, chạy `pnpm kpi` lần đầu | 🧑 + 🤖 | L0–L4 đóng |
@@ -78,7 +81,7 @@ Những file agent không được sửa (`.github/workflows/`, `governance/`, `
 |---|---|---|---|
 | [x] | 01/12 | `.gitignore`: transcript lưu vào `evidence/L3/logs/` (hiện `logs/` bị ignore) | 🤖 |
 | [x] | 02/12 | `kpi-report.mjs`: baseline = median thời gian L0 cùng `area` + `task_type` | 🤖 |
-| [x] | 03/12 | `evidence/L2/rules-changelog.md` + 3 hooks trong `.claude/hooks/` (lint, typecheck, chặn path); bạn còn phải dán khối `hooks` vào `.claude/settings.json` (xem `.claude/hooks/README.md`) | 🤖 + ✍️ |
+| [x] | 03/12 | `evidence/L2/rules-changelog.md` + 3 hooks trong `.claude/hooks/` (lint, typecheck, chặn path); khối `hooks` đã có trong `.claude/settings.json` (PR #1) | 🤖 + ✍️ |
 | [ ] | 04/12 | `scripts/agent-run.sh` + `evidence/L3/workflow.md` | 🤖 |
 | [ ] | 05/12 | Handoff ra file `.ai/runs/<issue>/NN-<role>.md` + `evidence/L4/orchestration.md` | 🤖 |
 | [ ] | 06/12 | Nháp `ai-review.yml`: job fail khi `VERDICT: FAIL` | ✍️ |
@@ -89,7 +92,7 @@ Những file agent không được sửa (`.github/workflows/`, `governance/`, `
 
 | | Ngày | Việc | Ai | Kết quả |
 |---|---|---|---|---|
-| [ ] | T3 08/12 | Dán các workflow; thêm secret `CLAUDE_CODE_OAUTH_TOKEN`; đặt `AI Review` thành required check | 🧑 | Hệ thống L5 bật |
+| [ ] | T3 08/12 | Dán các workflow. (Đã làm sớm 03/12: secret `CLAUDE_CODE_OAUTH_TOKEN`, `review` là required check) | 🧑 | Hệ thống L5 bật |
 | [ ] | T4 09/12 | **Smoke test** với B-20: label → plan → PR → CI → AI Review → approve. Sửa lỗi cấu hình | 🧑 + 🤖 | 1 task end-to-end chạy được |
 | [ ] | T5 10/12 | Tạo thêm khoảng 10 issue (agent đề xuất từ coverage gap, TODO, monitoring; bạn duyệt). **Batch 1:** gắn `ai-ready` cho khoảng 6 task | 🧑 | L5 bắt đầu tính |
 | [ ] | T6–CN 11–13/12 | **Batch 2:** khoảng 6 task + các task kiểm chứng escalation (B-14, B-19, B-28, B-29) | 🧑 | Escalation có evidence |
@@ -138,6 +141,7 @@ Những file agent không được sửa (`.github/workflows/`, `governance/`, `
 | Rủi ro | Dấu hiệu | Phương án |
 |---|---|---|
 | L0–L4 trễ quá 07/12 | Chưa xong L4 vào CN 06/12 | Dùng ngày buffer 07/12; L4 chỉ cần B-16 + 1 task nhỏ |
+| AI Review dùng chung hạn mức gói Pro | Job `review` fail vì rate limit khi chạy nhiều task L5 | Chia batch nhỏ, chạy ngoài giờ bạn dùng Claude; tạm bỏ `review` khỏi required checks nếu kẹt |
 | Debug Actions lâu | Smoke test chưa chạy được vào 09/12 | Chạy L5 bằng `agent-run.sh` local + multi-agent, vẫn mở PR thật; sửa Actions song song |
 | Thiếu task | <15 task merged vào 15/12 | Cho agent đề xuất thêm issue nhỏ (test, docs, a11y) |
 | Automation <85% | `pnpm kpi` ngày 14/12 | Review #1 tập trung vào nguyên nhân bạn phải sửa tay → thêm rule/skill |
