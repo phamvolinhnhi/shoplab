@@ -7,6 +7,27 @@ Area: `api` (NestJS), `web` (React) hoặc `fullstack`.
 Các task được chọn để **cùng một loại việc xuất hiện ở nhiều level**: endpoint mới, trang mới,
 bug fix, test. Nhờ vậy KPI so sánh giữa các level có ý nghĩa.
 
+## Baseline mà backlog giả định
+
+Viết lại `apps/api` hoặc `apps/web` thì phải giữ đúng baseline này, nếu không phải sửa các task liên quan.
+Làm xong trước L0 (không tính KPI), rồi mới chạy `create-issues.sh`.
+
+- **Có sẵn:** register/login/`me` (JWT, `User.role` USER/ADMIN, seed admin), `GET /products`,
+  `GET /products/:slug`, cart `GET /cart` · `POST /cart/items` · `DELETE /cart/items/:productId`,
+  `POST /orders/checkout` · `GET /orders` · `GET /orders/:id`, Swagger tại `/docs`.
+  Web: list, detail, cart, orders, login.
+- **Seeded bug phải còn, kèm marker `SEEDED BUG (backlog B-xx)`:** B-20 (cart nhận quantity ≤ 0),
+  B-21 (checkout không kiểm tra và không trừ stock, trong `OrdersService`).
+- **Chưa được làm** (để dành cho task): search, sort, category, pagination (B-01, B-04, B-08, B-13);
+  `PATCH` quantity (B-10); trang order detail (B-03); trang 404 (B-06); reviews, wishlist, admin,
+  order status, payment (B-12, B-15–B-19); `@ApiProperty` cho DTO (B-24); skeleton, toast, a11y
+  (B-23, B-25, B-26); coverage trong CI (B-14); rate limit (B-28).
+- **Redesign UI làm luôn trong đợt viết lại:** các page có sẵn (list, detail, cart, orders, login,
+  header) theo hướng mềm, tối giản, hiện đại, có animation ở những chỗ cần thiết, qua skill `frontend-design`. Owner duyệt design plan
+  (tokens + wireframe) trước khi code; tokens trong `@theme` của `index.css`, không thêm dependency;
+  giữ mọi UI state và a11y; vitest xanh; cập nhật mục Styling trong `apps/web/AGENTS.md`.
+  Các task web sau đó dùng token mới.
+
 | ID | Level | Area | Type | Title | DoD |
 |---|---|---|---|---|---|
 | B-01 | L0 | api | feature | Search products `GET /products?q=` (name, case-insensitive) | Service + e2e test |
