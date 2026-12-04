@@ -23,17 +23,20 @@ export DATABASE_URL=${E2E_DATABASE_URL:-postgresql://shoplab:shoplab@localhost:5
 
 cd "$(git rev-parse --show-toplevel)"
 [[ "$(git branch --show-current)" == master ]] || { echo "switch to master first" >&2; exit 1; }
-[[ -z "$(git status --porcelain)" ]] || { echo "working tree not clean: commit or stash first" >&2; exit 1; }
+# Transcripts of earlier runs stay untracked until the Owner commits them with the evidence.
+[[ -z "$(git status --porcelain -- . ':(exclude,glob)evidence/*/logs/**')" ]] || { echo "working tree not clean: commit or stash first" >&2; exit 1; }
 git pull --ff-only --quiet
 
 # Task id from the "[B-xx] title" format of create-issues.sh, level from the level:Lx label.
 read -r task level state < <(gh issue view "$issue" --json title,labels,state | node -e '
   const i = JSON.parse(require("fs").readFileSync(0, "utf8"));
   const task = (i.title.match(/^\[(B-\d+)\]/) || [])[1] || `issue-${process.argv[1]}`;
-  const level = (i.labels.map((l) => l.name).find((n) => /^level:L\d$/.test(n)) || "level:L3").slice(6);
+  const level = (i.labels.map((l) => l.name).find((n) => /^level:L\d$/.test(n)) || "level:none").slice(6);
   console.log(task, level, i.state);
 ' "$issue")
 [[ "$state" == OPEN ]] || { echo "issue #$issue is $state" >&2; exit 1; }
+# The PR reuses this label and KPI evidence is grouped by it, so never guess it.
+[[ "$level" == L[0-5] ]] || { echo "issue #$issue has no level:Lx label" >&2; exit 1; }
 
 # Logs live outside the repo while the agent works, so it never stages them; moved in on exit.
 log_dir="evidence/$level/logs/$task"

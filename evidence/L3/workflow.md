@@ -23,7 +23,7 @@ flowchart LR
 
 | Bước | Input | Agent làm | Output |
 |---|---|---|---|
-| 0. Chuẩn bị | Issue mở, có acceptance criteria | Script kiểm tra: đang ở `master`, tree sạch, DB e2e có chữ `test` | Task id (`B-xx`), level từ label `level:Lx` |
+| 0. Chuẩn bị | Issue mở, có acceptance criteria và label `level:Lx` | Script kiểm tra: đang ở `master`, tree sạch (bỏ qua `evidence/*/logs/`), DB e2e có chữ `test`, issue có label level | Task id (`B-xx`), level từ label `level:Lx` |
 | 1. Plan | Issue + `AGENTS.md`, `scope-charter.md` | Đọc issue và code, viết plan (AC dạng test được, file, contract, migration, test, skill, branch). Không được sửa file (`--disallowedTools Edit,Write,...`) | Plan in ra terminal, hoặc `ESCALATE` (agent tự comment + gắn `needs-human`) |
 | 2. Implement | Plan đã duyệt, cùng session | Dùng skill phù hợp (`/fix-bug`, `/add-api-endpoint`, `/add-page`, `/db-migration`...), chạy vòng code → test → sửa | Branch + commit theo Conventional Commits |
 | 3. Kiểm chứng | Code | `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm test:e2e` (nếu đụng `apps/api`). Hook ESLint sau mỗi edit, hook typecheck khi dừng | Tất cả xanh, hoặc escalate sau 3 lần |
@@ -56,6 +56,9 @@ flowchart LR
 ```bash
 docker compose up -d db
 docker compose exec db createdb -U shoplab shoplab_test   # DB cho e2e
-gh auth status                                            # gh đã đăng nhập
+gh auth status                                            # gh đã đăng nhập (cần gh ≥ 2.14 cho `gh label`)
+scripts/create-issues.sh                                  # labels level:L0..L5 + issues
 ```
+Issue tạo tay phải có label `level:Lx`, nếu không script dừng. Transcript các lần chạy trước nằm
+chưa commit trong `evidence/*/logs/` (script bỏ qua chúng); Owner commit chúng cùng evidence của level.
 DB khác: `E2E_DATABASE_URL=postgresql://.../xxx_test scripts/agent-run.sh 12`.
