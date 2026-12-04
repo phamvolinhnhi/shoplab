@@ -35,6 +35,15 @@
       "Edit(evidence/kpi/**)",
       "Edit(apps/api/src/database/migrations/**)",
       "Read(**/.env)",
+      "Read(**/.env.local)",
+      "Read(**/.env.*.local)",
+      "Read(**/.env.production)",
+      "Read(**/.env.development)",
+      "Read(**/.env.test)",
+      "Bash(wget:*)",
+      "Bash(nc:*)",
+      "Bash(ssh:*)",
+      "Bash(scp:*)",
       "Read(**/*.pem)"
     ]
   },
