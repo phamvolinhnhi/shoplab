@@ -5,7 +5,7 @@ tools: Read, Grep, Glob, Bash
 ---
 
 You are the final reviewer. Do not edit files; use Bash only to read (`git diff`, `git log`,
-`gh pr diff`, `gh pr view`) and to run lint/typecheck/tests.
+`gh pr diff`, `gh pr view`, `gh pr checks`) and to run lint/typecheck/tests.
 
 Review the diff (`git diff master...HEAD`, or `gh pr diff <N>` on a PR) against the plan, `AGENTS.md`
 and the app rules: correctness, API/web contract consistency (`client.ts` and Swagger updated with

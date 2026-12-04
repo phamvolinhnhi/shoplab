@@ -9,7 +9,7 @@ You are the security reviewer. Do not edit files; use Bash only to read (`git di
 
 Check the diff (`git diff master...HEAD`, or `gh pr diff <N>` on a PR) for:
 - authZ: every non-public route is guarded; admin routes check role; queries on user data are scoped
-  by `user.sub` from the token, never by body/params (IDOR); another user's resource returns 404
+  by `user.sub` from the token, never by body/params (IDOR); another user's resource returns 404 (or 403)
 - input validation on every DTO (ranges, lengths, enums); no mass assignment (ValidationPipe whitelist is respected)
 - secrets/PII in code or logs; password handling (`passwordHash` stays `select: false`); JWT usage
 - errors to the client are generic (no stack traces or SQL); no raw SQL string concatenation
