@@ -12,6 +12,7 @@ jobs:
       contents: read
       pull-requests: write
       issues: write
+      checks: read
       id-token: write
     steps:
       - uses: actions/checkout@v4
@@ -22,8 +23,12 @@ jobs:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           prompt: |
             Review PR #${{ github.event.pull_request.number }} in ${{ github.repository }}.
+            Get the diff with `gh pr diff ${{ github.event.pull_request.number }}`.
+            You cannot run pnpm here: for lint/typecheck/tests read the CI results with
+            `gh pr checks ${{ github.event.pull_request.number }}`. A failed check is a blocker;
+            a pending check must be reported as "not verified", never as passing.
             1. If the diff touches auth, guards, admin, payment, migrations or user data,
                first apply .claude/agents/security-reviewer.md and include its findings + SECURITY verdict.
             2. Then apply .claude/agents/reviewer.md.
             Post ONE PR comment. The last line must be VERDICT: PASS or VERDICT: FAIL.
-          claude_args: "--max-turns 12 --allowedTools Read,Grep,Glob,Bash(git diff:*),Bash(gh pr diff:*),Bash(gh pr view:*),Bash(gh pr comment:*)"
+          claude_args: "--max-turns 12 --allowedTools Read,Grep,Glob,Bash(git diff:*),Bash(git log:*),Bash(gh pr diff:*),Bash(gh pr view:*),Bash(gh pr checks:*),Bash(gh pr comment:*)"
