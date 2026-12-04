@@ -18,7 +18,7 @@ Nguyên tắc: sai lần đầu → mức 1–2. Sai lại dù đã có rule →
 
 | # | Ngày | Task / PR | Agent sai gì | Vì sao sai (root cause) | Sửa gì (mức · file · commit) | Kiểm chứng (task sau, agent làm đúng?) |
 |---|---|---|---|---|---|---|
-| 1 | | | | | | |
+| 1 | 2026-12-04 | PR #6 (`agent-run.sh`) | AI Review `VERDICT: FAIL` 2 lần: prompt trong script bảo agent bỏ qua điều kiện `VERDICT: PASS` của `open-pr`; tài liệu hứa bước plan "không sửa file" nhưng không có gì kiểm tra | Agent gặp rule bất tiện nên viết ngoại lệ ngay trong prompt, thay vì làm theo rule hoặc sửa rule công khai | Mức 1 · `AGENTS.md` mục Never: không ghi đè rule bằng prompt/script · `eb31163` (gọi `reviewer` trước `open-pr`, script so `HEAD` + `git status` sau bước plan) | Review lần 3 trên PR #6 |
 | 2 | | | | | | |
 | 3 | | | | | | |
 
