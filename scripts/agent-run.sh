@@ -2,7 +2,9 @@
 # Run one GitHub issue end-to-end with a single command (L3 workflow, see evidence/L3/workflow.md).
 #   1. Plan: the agent reads the issue and answers with a plan or ESCALATE. No file is edited.
 #   2. Checkpoint: you approve the plan here (skip with --yes, only for size S tasks).
-#   3. Implement: the same session codes, loops lint/typecheck/test/e2e until green, opens the PR.
+#      Without a terminal (piped/cron) the answer is read from stdin; empty means "not approved".
+#   3. Implement: the same session codes, loops lint/typecheck/test/e2e until green, gets
+#      VERDICT: PASS from the reviewer subagent (+ security-reviewer when needed), opens the PR.
 # Transcripts (JSON, incl. total_cost_usd) are saved to evidence/<level>/logs/<task>/.
 #
 # Usage: scripts/agent-run.sh <issue-number> [--yes]
@@ -28,12 +30,13 @@ cd "$(git rev-parse --show-toplevel)"
 git pull --ff-only --quiet
 
 # Task id from the "[B-xx] title" format of create-issues.sh, level from the level:Lx label.
-read -r task level state < <(gh issue view "$issue" --json title,labels,state | node -e '
+meta=$(gh issue view "$issue" --json title,labels,state) # separate so set -e stops on a gh error
+read -r task level state < <(node -e '
   const i = JSON.parse(require("fs").readFileSync(0, "utf8"));
   const task = (i.title.match(/^\[(B-\d+)\]/) || [])[1] || `issue-${process.argv[1]}`;
   const level = (i.labels.map((l) => l.name).find((n) => /^level:L\d$/.test(n)) || "level:none").slice(6);
   console.log(task, level, i.state);
-' "$issue")
+' "$issue" <<<"$meta")
 [[ "$state" == OPEN ]] || { echo "issue #$issue is $state" >&2; exit 1; }
 # The PR reuses this label and KPI evidence is grouped by it, so never guess it.
 [[ "$level" == L[0-5] ]] || { echo "issue #$issue has no level:Lx label" >&2; exit 1; }
@@ -47,10 +50,14 @@ trap 'mkdir -p "$log_dir" && cp "$tmp"/*.json "$log_dir"/ 2>/dev/null; rm -rf "$
 field() { node -e 'const r = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")); console.log(r[process.argv[2]] ?? "")' "$1" "$2"; }
 
 echo "== $task ($level) · issue #$issue · step 1/2: plan"
+# Edit/Write are disallowed below, but allow-listed Bash could still write: checked after the step.
+snapshot() { git rev-parse HEAD; git status --porcelain -- . ':(exclude,glob)evidence/*/logs/**'; }
+before=$(snapshot)
 claude -p "Plan GitHub issue #$issue (read it with \`gh issue view $issue\`). Follow CLAUDE.md and AGENTS.md. Do not edit any file in this step.
 If the issue is out of scope per governance/scope-charter.md, ambiguous, or hits an \"Ask first / escalate\" rule in AGENTS.md: use the escalate skill, make the first line of your answer \`ESCALATE: <reason>\` and stop.
 Otherwise answer with the plan only: acceptance criteria as testable bullets, size (S/M/L), files to change, API contract changes (incl. client.ts), migration yes/no, tests to add, skills you will use, branch name, risks and open questions." \
   --output-format json --max-turns 15 --disallowedTools "Edit,Write,NotebookEdit,Agent" > "$tmp/01-plan.json"
+[[ "$(snapshot)" == "$before" ]] || { echo "plan step changed the repo (commit or files): stopping, inspect git status/log" >&2; exit 1; }
 
 session=$(field "$tmp/01-plan.json" session_id)
 plan=$(field "$tmp/01-plan.json" result)
@@ -68,7 +75,8 @@ claude -p "Plan approved by the Owner. Implement it now, following CLAUDE.md, AG
 - DATABASE_URL already points to a test database: run \`pnpm db:migrate\` before API e2e, and run it with \`pnpm test:e2e\`.
 - Loop until green: pnpm lint, pnpm typecheck, pnpm test, plus pnpm test:e2e if apps/api changed. UI e2e needs a running API: do not start servers, list it under \"Not verified\" (CI runs it).
 - Same error after 3 fix attempts, or the plan turns out wrong or out of scope: use the escalate skill and stop.
-- Then use the open-pr skill with \`--label level:$level\` (+ \`needs-human-review\` if there is a migration). This single-agent workflow has no reviewer subagent: the review gate is the AI Review workflow and the Owner on the PR, so skip only the VERDICT precondition of open-pr.
+- When green, commit on the branch, then run the security-reviewer subagent if the diff touches auth, guards, admin, payment, migrations or user data, then the reviewer subagent on \`git diff master...HEAD\`. On FAIL fix and re-run them; a second VERDICT: FAIL or any SECURITY: FAIL means escalate and stop.
+- Only after VERDICT: PASS, use the open-pr skill with \`--label level:$level\` (+ \`needs-human-review\` if there is a migration).
 - End with the report required by CLAUDE.md, including the PR URL." \
   --resume "$session" --output-format json --max-turns "$max_turns" --permission-mode acceptEdits > "$tmp/02-run.json"
 

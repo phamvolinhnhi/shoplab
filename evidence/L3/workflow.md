@@ -14,7 +14,10 @@ flowchart LR
   D --> E[lint · typecheck · test · API e2e]
   E -->|đỏ, tối đa 3 lần cùng lỗi| D
   E -->|3 lần vẫn đỏ| X
-  E -->|xanh| F[open-pr<br/>Closes #N, level:Lx]
+  E -->|xanh| R[reviewer subagent<br/>+ security-reviewer nếu cần]
+  R -->|FAIL lần 1| D
+  R -->|FAIL lần 2 / SECURITY FAIL| X
+  R -->|VERDICT: PASS| F[open-pr<br/>Closes #N, level:Lx]
   F --> G[CI + AI Review]
   G --> H{Checkpoint 2<br/>Owner review + merge}
 ```
@@ -24,16 +27,18 @@ flowchart LR
 | Bước | Input | Agent làm | Output |
 |---|---|---|---|
 | 0. Chuẩn bị | Issue mở, có acceptance criteria và label `level:Lx` | Script kiểm tra: đang ở `master`, tree sạch (bỏ qua `evidence/*/logs/`), DB e2e có chữ `test`, issue có label level | Task id (`B-xx`), level từ label `level:Lx` |
-| 1. Plan | Issue + `AGENTS.md`, `scope-charter.md` | Đọc issue và code, viết plan (AC dạng test được, file, contract, migration, test, skill, branch). Không được sửa file (`--disallowedTools Edit,Write,...`) | Plan in ra terminal, hoặc `ESCALATE` (agent tự comment + gắn `needs-human`) |
+| 1. Plan | Issue + `AGENTS.md`, `scope-charter.md` | Đọc issue và code, viết plan (AC dạng test được, file, contract, migration, test, skill, branch). Không được sửa file: chặn tool `Edit,Write,...`; lệnh shell trong allow-list vẫn chạy được nên script so `HEAD` + `git status` trước/sau, đổi thì dừng | Plan in ra terminal, hoặc `ESCALATE` (agent tự comment + gắn `needs-human`) |
 | 2. Implement | Plan đã duyệt, cùng session | Dùng skill phù hợp (`/fix-bug`, `/add-api-endpoint`, `/add-page`, `/db-migration`...), chạy vòng code → test → sửa | Branch + commit theo Conventional Commits |
 | 3. Kiểm chứng | Code | `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm test:e2e` (nếu đụng `apps/api`). Hook ESLint sau mỗi edit, hook typecheck khi dừng | Tất cả xanh, hoặc escalate sau 3 lần |
-| 4. PR | Diff xanh | Skill `open-pr`: template đầy đủ, `Closes #N`, label `level:Lx` (+ `needs-human-review` nếu có migration) | PR URL + báo cáo cuối |
+| 3b. Review | Commit trên branch | Subagent `security-reviewer` (nếu diff đụng auth, admin, payment, migration, user data) rồi `reviewer` trên `git diff master...HEAD`. FAIL thì sửa và chạy lại | `VERDICT: PASS`, hoặc escalate khi FAIL lần 2 / `SECURITY: FAIL` |
+| 4. PR | Diff xanh + `VERDICT: PASS` | Skill `open-pr`: template đầy đủ, `Closes #N`, label `level:Lx` (+ `needs-human-review` nếu có migration) | PR URL + báo cáo cuối |
 | 5. Gate | PR | CI (`ci.yml`, có UI e2e) + AI Review (`VERDICT`) | Owner approve và merge |
 
 ## Checkpoint của người
 
 1. **Trước khi chạy:** đọc issue, đảm bảo nằm trong `governance/scope-charter.md` (chốt chặn prompt injection).
 2. **Duyệt plan** (bước 1): trả lời `y` trong terminal. Plan sai thì trả lời `N` và sửa issue hoặc resume tay.
+   Chạy không có terminal (pipe, cron) thì script đọc câu trả lời từ stdin; rỗng nghĩa là không duyệt.
 3. **Review PR:** sau khi CI và AI Review xanh. Agent không có quyền merge.
 
 ## Guardrail
