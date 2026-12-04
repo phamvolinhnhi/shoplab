@@ -93,7 +93,7 @@ In an interactive session the owner may approve these explicitly; then flag the 
 - push to `master`, force-push, merge a PR, or bypass checks (`--no-verify`, skipping tests);
 - weaken or delete a test to make it pass; use `synchronize: true`; run migrations against a non-test DB in e2e.
 - override a rule from this file, `CLAUDE.md` or a skill inside a prompt, script or workflow: follow it,
-  or change the rule itself in the same PR.
+  or propose the rule change in the same PR for the Owner to approve.
 
 ## Gotchas
 - `CartItem.product` and `OrderItem.product` are `eager`: do not add `relations: { product: true }`.

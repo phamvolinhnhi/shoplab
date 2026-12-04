@@ -63,7 +63,8 @@ session=$(field "$tmp/01-plan.json" session_id)
 plan=$(field "$tmp/01-plan.json" result)
 printf '\n%s\n\n' "$plan"
 [[ "$(field "$tmp/01-plan.json" subtype)" == success ]] || { echo "plan step did not finish (see $log_dir/01-plan.json)" >&2; exit 1; }
-if grep -q '^ESCALATE' <<<"$plan"; then echo "Escalated: check the issue for the needs-human comment."; exit 0; fi
+# Only the first non-empty line counts, as the prompt asks: a plan may mention ESCALATE as a risk.
+if grep -m1 . <<<"$plan" | grep -q '^ESCALATE'; then echo "Escalated: check the issue for the needs-human comment."; exit 0; fi
 
 if [[ "$auto_approve" == no ]]; then
   read -rp "Approve this plan? [y/N] " answer
