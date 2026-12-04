@@ -33,6 +33,6 @@ description: Commit, push and open a ShopLab pull request with every template se
    ```
 
    Title: Conventional Commits style, or what the calling workflow asks for (CI agent: `AI: <issue title>`).
-   Add `--label level:L5` for L5 tasks (the only level label that exists) and
+   Add `--label level:Lx` matching the issue's level label (`scripts/collect-evidence.sh` reads it) and
    `--label needs-human-review` when the diff has a migration.
 8. Never merge and never push to `master`. Report the PR URL.
