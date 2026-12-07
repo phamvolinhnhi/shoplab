@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useParams } from 'react-router';
 import { api } from '../api/client';
 import { useAuth } from '../auth';
+import { ProductSwatch } from '../components/ProductSwatch';
 import { formatPrice } from '../lib/format';
 
 export function ProductDetailPage() {
@@ -14,34 +15,44 @@ export function ProductDetailPage() {
     queryFn: () => api.product(slug),
   });
   const add = useMutation({
-    mutationFn: () => api.addToCart(product!.id, 1),
+    mutationFn: (productId: number) => api.addToCart(productId, 1),
     onSuccess: (cart) => queryClient.setQueryData(['cart'], cart),
   });
 
-  if (isLoading) return <p>Loading…</p>;
-  if (error || !product) return <p className="text-red-600">Product not found.</p>;
+  if (isLoading) return <p className="text-muted">Loading…</p>;
+  if (error || !product)
+    return (
+      <p role="alert" className="text-danger">
+        Product not found.
+      </p>
+    );
 
-  const soldOut = product.stock <= 0;
+  const isSoldOut = product.stock <= 0;
   return (
-    <article className="grid gap-8 md:grid-cols-2">
-      <div className="flex aspect-square items-center justify-center rounded-xl bg-stone-100 text-7xl text-stone-400">
-        {product.name.charAt(0)}
-      </div>
-      <div>
-        <h1 className="text-3xl font-bold">{product.name}</h1>
-        <p className="mt-2 text-xl">{formatPrice(product.priceCents)}</p>
-        <p className="mt-4 text-stone-600">{product.description}</p>
-        <p className="mt-2 text-sm text-stone-500">
-          {soldOut ? 'Out of stock' : `${product.stock} in stock`}
+    <article className="grid items-center gap-12 md:grid-cols-2">
+      <ProductSwatch product={product} size="lg" />
+      <div className="flex flex-col gap-4">
+        <h1 className="text-3xl font-extrabold tracking-tight">{product.name}</h1>
+        <p className="text-2xl font-bold">{formatPrice(product.priceCents)}</p>
+        <p className="text-muted">{product.description}</p>
+        <p className={`text-sm font-semibold ${isSoldOut ? 'text-danger' : ''}`}>
+          {isSoldOut ? 'Out of stock' : `${product.stock} in stock`}
         </p>
-        <button
-          className="mt-6 rounded-lg bg-stone-900 px-5 py-2.5 text-white disabled:opacity-40"
-          disabled={soldOut || add.isPending}
-          onClick={() => (isLoggedIn ? add.mutate() : navigate('/login'))}
-        >
-          {add.isSuccess ? 'Added ✓' : 'Add to cart'}
-        </button>
-        {add.error && <p className="mt-2 text-red-600">{add.error.message}</p>}
+        <div className="mt-3">
+          <button
+            type="button"
+            className="h-12 rounded-full bg-ink px-7 font-bold text-white hover:bg-ink/90 disabled:opacity-40 transition duration-150 active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100"
+            disabled={isSoldOut || add.isPending}
+            onClick={() => (isLoggedIn ? add.mutate(product.id) : navigate('/login'))}
+          >
+            {add.isSuccess ? 'Added to cart' : 'Add to cart'}
+          </button>
+        </div>
+        {add.error && (
+          <p role="alert" className="text-danger">
+            {add.error.message}
+          </p>
+        )}
       </div>
     </article>
   );

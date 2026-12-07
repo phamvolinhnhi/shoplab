@@ -24,8 +24,9 @@ Làm xong trước L0 (không tính KPI), rồi mới chạy `create-issues.sh`.
   (B-23, B-25, B-26); coverage trong CI (B-14); rate limit (B-28).
 - **Redesign UI làm luôn trong đợt viết lại:** các page có sẵn (list, detail, cart, orders, login,
   header) theo hướng mềm, tối giản, hiện đại, có animation ở những chỗ cần thiết, qua skill `frontend-design`. Owner duyệt design plan
-  (tokens + wireframe) trước khi code; tokens trong `@theme` của `index.css`, không thêm dependency;
-  giữ mọi UI state và a11y; vitest xanh; cập nhật mục Styling trong `apps/web/AGENTS.md`.
+  (tokens + wireframe) trước khi code; tokens trong `@theme` của `index.css`, không thêm dependency ngoài font Nunito
+  (`@fontsource-variable/nunito`, Owner duyệt 06/12/2026);
+  giữ mọi UI state và a11y hiện có (focus ring riêng, aria bổ sung vẫn để cho B-26); vitest xanh; cập nhật mục Styling trong `apps/web/AGENTS.md`.
   Các task web sau đó dùng token mới.
 
 | ID | Level | Area | Type | Title | DoD |

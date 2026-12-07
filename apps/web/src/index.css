@@ -1,1 +1,30 @@
 @import 'tailwindcss';
+
+/* Owner-approved design direction ("swatch"), see apps/web/AGENTS.md > Styling. */
+@theme {
+  --font-sans: 'Nunito Variable', ui-sans-serif, system-ui, sans-serif;
+
+  --color-mist: #f4f5f7;
+  --color-surface: #ffffff;
+  --color-ink: #262840;
+  --color-muted: #666a80;
+  --color-line: #e3e5eb;
+  --color-field: #d3d5de;
+  --color-danger: #b3364a;
+
+  /* Product tiles: pick one by product id (id % 6). Only ink text on these. */
+  --color-swatch-sky: #dce6f4;
+  --color-swatch-sage: #dcebe1;
+  --color-swatch-blush: #f3dee2;
+  --color-swatch-butter: #f2ebd0;
+  --color-swatch-lilac: #e5e0f4;
+  --color-swatch-mint: #d5ece7;
+  --color-swatch-empty: #e8e9ee;
+}
+
+@layer base {
+  html {
+    background-color: var(--color-mist);
+    color: var(--color-ink);
+  }
+}

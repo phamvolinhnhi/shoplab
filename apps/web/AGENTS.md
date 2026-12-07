@@ -27,9 +27,24 @@ success, and guest vs logged-in where it matters. Disable submit buttons while `
 
 ## Styling
 - Tailwind utility classes only; no new CSS files, no inline `style`.
-- Current tokens are a **draft**: stone palette, `rounded-lg` for controls, `rounded-xl` for cards,
-  `text-red-600` for errors. Follow them in page tasks; only an Owner-approved redesign
-  (`frontend-design` skill) replaces them, and then updates this list.
+- Tokens live in `@theme` in `src/index.css` (Owner-approved "swatch" direction, 06/12/2026).
+  Use them, not Tailwind's default palette; a new token needs an Owner-approved redesign
+  (`frontend-design` skill), which then updates this list.
+  - Color: page `bg-mist`, panels `bg-surface`, text and primary buttons `ink` (`text-white` on `bg-ink`), secondary text
+    `text-muted` (only on mist/surface), dividers `border-line`, input borders `border-field`,
+    errors and "Out of stock" `text-danger`.
+  - Products have no photos: a product without `imageUrl` shows a swatch tile
+    (`bg-swatch-{sky,sage,blush,butter,lilac,mint}`, chosen by `product.id % 6`, `bg-swatch-empty`
+    when out of stock) with the name set large inside. Only `text-ink` on swatches.
+  - Radius by role: controls (buttons, inputs, pills) `rounded-full`, swatch tiles `rounded-3xl`,
+    panels `rounded-2xl`, list rows none. No shadows, no card borders.
+  - Type: Nunito (`font-sans`, the default). Page `h1` `text-3xl font-extrabold tracking-tight`,
+    body `text-base`, secondary `text-sm`, badges `text-xs`. Use Tailwind's scale, not arbitrary
+    sizes (`text-[15px]`). Sentence case, no all-caps labels.
+  - Motion, only in answer to the user: `transition-colors duration-150` on hover, buttons press
+    with `active:scale-[0.98]`, product tiles lift on hover. Every one has a `motion-reduce:` off
+    switch. No motion on page load.
+  - Focus: the browser's default ring for now (custom focus states are backlog B-26).
 - Format money with `formatPrice(cents)`; never format cents by hand.
 
 ## Accessibility
