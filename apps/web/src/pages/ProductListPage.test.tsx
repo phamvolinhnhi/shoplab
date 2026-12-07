@@ -7,7 +7,7 @@ const product = (over: object) => ({
   id: 1,
   name: 'Classic T-Shirt',
   slug: 'classic-t-shirt',
-  description: '',
+  description: 'Cotton tee, unisex fit.',
   priceCents: 19900,
   imageUrl: null,
   stock: 5,
@@ -15,20 +15,29 @@ const product = (over: object) => ({
 });
 
 describe('ProductListPage', () => {
-  it('renders products with price and sold-out badge', async () => {
+  it('renders products as links with price, and marks out-of-stock ones', async () => {
     mockFetch({
       'GET /products': [product({}), product({ id: 2, name: 'Wallet', slug: 'wallet', priceCents: 34900, stock: 0 })],
     });
     renderWithProviders(<ProductListPage />);
 
-    expect(await screen.findByText('Classic T-Shirt')).toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: /Classic T-Shirt/ })).toHaveAttribute(
+      'href',
+      '/products/classic-t-shirt',
+    );
     expect(screen.getByText('$199.00')).toBeInTheDocument();
-    expect(screen.getByText('Sold out')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Wallet/ })).toHaveTextContent('Out of stock');
   });
 
   it('shows empty state', async () => {
     mockFetch({ 'GET /products': [] });
     renderWithProviders(<ProductListPage />);
     expect(await screen.findByText('No products yet.')).toBeInTheDocument();
+  });
+
+  it('shows an error when products cannot be loaded', async () => {
+    mockFetch({});
+    renderWithProviders(<ProductListPage />);
+    expect(await screen.findByRole('alert')).toHaveTextContent('Could not load products.');
   });
 });

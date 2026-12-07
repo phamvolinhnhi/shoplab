@@ -7,8 +7,8 @@ license: Complete terms in LICENSE.txt
 # Frontend Design
 
 > **ShopLab note** (local change to the upstream skill; project rules win where they differ):
-> - The current web UI (stone palette, `rounded-xl` cards) is a **draft**. Use this skill for tasks that
->   set or change the visual direction. Ordinary page tasks follow the tokens in `apps/web/AGENTS.md`.
+> - The approved direction is "swatch" (06/12/2026): tokens in `@theme`, rules in `apps/web/AGENTS.md`.
+>   Use this skill only for tasks that change that direction. Ordinary page tasks follow the tokens in `apps/web/AGENTS.md`.
 > - A redesign changes the design system, so it is Owner-led, not an autonomous `ai-ready` task
 >   (`governance/scope-charter.md`). Show the design plan (tokens + wireframes) to the Owner before coding.
 > - Subject: a small online shop. Use the seeded products (`apps/api/src/database/seed.ts`) as real content.

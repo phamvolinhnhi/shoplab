@@ -1,4 +1,4 @@
-import { useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { FormEvent, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { api } from '../api/client';
@@ -6,61 +6,79 @@ import { useAuth } from '../auth';
 
 export function LoginPage() {
   const [mode, setMode] = useState<'login' | 'register'>('login');
-  const [error, setError] = useState<string | null>(null);
   const { login } = useAuth();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-
-  async function onSubmit(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    const f = new FormData(e.currentTarget);
-    const email = String(f.get('email'));
-    const password = String(f.get('password'));
-    try {
-      const { accessToken } =
-        mode === 'login'
-          ? await api.login(email, password)
-          : await api.register(email, String(f.get('name')), password);
+  const submit = useMutation({
+    mutationFn: (f: FormData) => {
+      const email = String(f.get('email'));
+      const password = String(f.get('password'));
+      return mode === 'login'
+        ? api.login(email, password)
+        : api.register(email, String(f.get('name')), password);
+    },
+    onSuccess: ({ accessToken }) => {
       login(accessToken);
       queryClient.clear();
       navigate('/');
-    } catch (err) {
-      setError((err as Error).message);
-    }
+    },
+  });
+
+  function onSubmit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    submit.mutate(new FormData(e.currentTarget));
   }
 
-  const input = 'w-full rounded-lg border border-stone-300 px-3 py-2';
+  const isLogin = mode === 'login';
+  const label = 'flex flex-col gap-1.5 text-sm font-semibold';
+  const input = 'h-12 rounded-full border-[1.5px] border-field bg-mist px-4.5 text-base font-normal';
   return (
-    <section className="mx-auto max-w-sm">
-      <h1 className="mb-6 text-2xl font-bold">{mode === 'login' ? 'Log in' : 'Create account'}</h1>
-      <form onSubmit={onSubmit} className="space-y-4">
-        {mode === 'register' && (
-          <label className="block">
+    <section className="mx-auto flex max-w-sm flex-col gap-4 rounded-2xl bg-surface p-9">
+      <h1 className="text-[28px] font-extrabold tracking-tight">{isLogin ? 'Log in' : 'Create account'}</h1>
+      <form onSubmit={onSubmit} className="flex flex-col gap-4.5">
+        {!isLogin && (
+          <label className={label}>
             Name
-            <input name="name" required className={input} />
+            <input name="name" required autoComplete="name" className={input} />
           </label>
         )}
-        <label className="block">
+        <label className={label}>
           Email
-          <input name="email" type="email" required className={input} />
+          <input name="email" type="email" required autoComplete="email" className={input} />
         </label>
-        <label className="block">
+        <label className={label}>
           Password
-          <input name="password" type="password" required minLength={6} className={input} />
+          <input
+            name="password"
+            type="password"
+            required
+            minLength={6}
+            autoComplete={isLogin ? 'current-password' : 'new-password'}
+            className={input}
+          />
         </label>
-        {error && <p className="text-red-600">{error}</p>}
-        <button type="submit" className="w-full rounded-lg bg-stone-900 py-2.5 text-white">
-          {mode === 'login' ? 'Log in' : 'Sign up'}
+        {submit.error && (
+          <p role="alert" className="text-sm text-danger">
+            {submit.error.message}
+          </p>
+        )}
+        <button
+          type="submit"
+          className="h-13 rounded-full bg-ink font-bold text-white hover:bg-ink/90 disabled:opacity-40"
+          disabled={submit.isPending}
+        >
+          {isLogin ? 'Log in' : 'Create account'}
         </button>
       </form>
       <button
-        className="mt-4 text-sm text-stone-600 underline"
+        type="button"
+        className="self-center py-2 text-sm underline"
         onClick={() => {
-          setMode(mode === 'login' ? 'register' : 'login');
-          setError(null);
+          setMode(isLogin ? 'register' : 'login');
+          submit.reset();
         }}
       >
-        {mode === 'login' ? 'No account? Sign up' : 'Have an account? Log in'}
+        {isLogin ? 'Create an account' : 'I already have an account'}
       </button>
     </section>
   );
