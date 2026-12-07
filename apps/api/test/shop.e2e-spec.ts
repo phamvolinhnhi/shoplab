@@ -82,6 +82,14 @@ describe('Shop flow (e2e)', () => {
     expect(orders.body).toHaveLength(1);
   });
 
+  it.each([0, -1, 1.5])('rejects cart quantity %p with 400', async (quantity) => {
+    await request(app.getHttpServer())
+      .post('/api/cart/items')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ productId, quantity })
+      .expect(400);
+  });
+
   it('refuses checkout with empty cart', () =>
     request(app.getHttpServer())
       .post('/api/orders/checkout')
