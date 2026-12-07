@@ -31,10 +31,10 @@ export function LoginPage() {
 
   const isLogin = mode === 'login';
   const label = 'flex flex-col gap-1.5 text-sm font-semibold';
-  const input = 'h-12 rounded-full border-[1.5px] border-field bg-mist px-4.5 text-base font-normal';
+  const input = 'h-12 rounded-full border-2 border-field bg-mist px-4.5 text-base font-normal';
   return (
     <section className="mx-auto flex max-w-sm flex-col gap-4 rounded-2xl bg-surface p-9">
-      <h1 className="text-[28px] font-extrabold tracking-tight">{isLogin ? 'Log in' : 'Create account'}</h1>
+      <h1 className="text-3xl font-extrabold tracking-tight">{isLogin ? 'Log in' : 'Create account'}</h1>
       <form onSubmit={onSubmit} className="flex flex-col gap-4.5">
         {!isLogin && (
           <label className={label}>
@@ -64,7 +64,7 @@ export function LoginPage() {
         )}
         <button
           type="submit"
-          className="h-13 rounded-full bg-ink font-bold text-white hover:bg-ink/90 disabled:opacity-40"
+          className="h-13 rounded-full bg-ink font-bold text-white hover:bg-ink/90 disabled:opacity-40 transition duration-150 active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100"
           disabled={submit.isPending}
         >
           {isLogin ? 'Log in' : 'Create account'}

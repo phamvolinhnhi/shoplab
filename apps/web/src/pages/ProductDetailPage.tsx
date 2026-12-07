@@ -33,7 +33,7 @@ export function ProductDetailPage() {
       <ProductSwatch product={product} size="lg" />
       <div className="flex flex-col gap-4">
         <h1 className="text-3xl font-extrabold tracking-tight">{product.name}</h1>
-        <p className="text-[22px] font-bold">{formatPrice(product.priceCents)}</p>
+        <p className="text-2xl font-bold">{formatPrice(product.priceCents)}</p>
         <p className="text-muted">{product.description}</p>
         <p className={`text-sm font-semibold ${isSoldOut ? 'text-danger' : ''}`}>
           {isSoldOut ? 'Out of stock' : `${product.stock} in stock`}
@@ -41,7 +41,7 @@ export function ProductDetailPage() {
         <div className="mt-3">
           <button
             type="button"
-            className="h-12 rounded-full bg-ink px-7 font-bold text-white hover:bg-ink/90 disabled:opacity-40"
+            className="h-12 rounded-full bg-ink px-7 font-bold text-white hover:bg-ink/90 disabled:opacity-40 transition duration-150 active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100"
             disabled={isSoldOut || add.isPending}
             onClick={() => (isLoggedIn ? add.mutate(product.id) : navigate('/login'))}
           >

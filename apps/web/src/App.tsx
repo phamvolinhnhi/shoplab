@@ -14,13 +14,13 @@ function Header() {
   const { data: cart } = useQuery({ queryKey: ['cart'], queryFn: api.cart, enabled: isLoggedIn });
   const count = cart?.items.reduce((n, i) => n + i.quantity, 0) ?? 0;
   const link = ({ isActive }: { isActive: boolean }) =>
-    `text-[15px] hover:text-ink ${isActive ? 'font-bold text-ink' : 'text-muted'}`;
-  const pill = 'rounded-full border-[1.5px] border-ink px-4.5 py-2 text-[15px] font-semibold hover:bg-ink hover:text-white';
+    `transition-colors duration-150 motion-reduce:transition-none hover:text-ink ${isActive ? 'font-bold text-ink' : 'text-muted'}`;
+  const pill = `rounded-full border-2 border-ink px-4.5 py-2 font-semibold hover:bg-ink hover:text-white transition duration-150 active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100`;
 
   return (
     <header>
       <nav className="mx-auto flex max-w-5xl flex-wrap items-center gap-x-7 gap-y-3 px-5 py-5 sm:px-8">
-        <Link to="/" className="mr-auto text-[22px] font-extrabold tracking-tight">
+        <Link to="/" className="mr-auto text-2xl font-extrabold tracking-tight">
           shoplab
         </Link>
         <NavLink to="/" end className={link}>
@@ -33,7 +33,7 @@ function Header() {
         )}
         <NavLink to="/cart" className={(s) => `${link(s)} flex items-center gap-2`}>
           Cart
-          <span className="rounded-full bg-ink px-2.5 py-0.5 text-[13px] font-bold text-white">
+          <span className="rounded-full bg-ink px-2.5 py-0.5 text-xs font-bold text-white">
             {count}
             <span className="sr-only"> {count === 1 ? 'item' : 'items'}</span>
           </span>

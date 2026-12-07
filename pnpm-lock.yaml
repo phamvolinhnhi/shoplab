@@ -102,7 +102,7 @@ importers:
   apps/web:
     dependencies:
       '@fontsource-variable/nunito':
-        specifier: ^5.3.1
+        specifier: 5.3.1
         version: 5.3.1
       '@tanstack/react-query':
         specifier: ^5.80.0

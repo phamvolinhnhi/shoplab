@@ -12,7 +12,7 @@ const STATUS: Record<Order['status'], { label: string; className: string }> = {
 };
 
 const formatDate = (iso: string) =>
-  new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+  new Date(iso).toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric' });
 
 export function OrdersPage() {
   const { isLoggedIn } = useAuth();
@@ -48,7 +48,7 @@ export function OrdersPage() {
     <section className="flex flex-col gap-5">
       <h1 className="text-3xl font-extrabold tracking-tight">Orders</h1>
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[560px] text-left text-[15px]">
+        <table className="w-full min-w-[560px] text-left">
           <thead className="text-sm text-muted">
             <tr>
               <th className="py-2.5 font-semibold">Order</th>
@@ -70,11 +70,11 @@ export function OrdersPage() {
                     {count} {count === 1 ? 'item' : 'items'}
                   </td>
                   <td>
-                    <span className={`rounded-full px-3 py-1 text-[13px] font-bold ${status.className}`}>
+                    <span className={`rounded-full px-3 py-1 text-xs font-bold ${status.className}`}>
                       {status.label}
                     </span>
                   </td>
-                  <td className="text-right font-bold">{formatPrice(o.totalCents)}</td>
+                  <td className="text-right font-bold tabular-nums">{formatPrice(o.totalCents)}</td>
                 </tr>
               );
             })}

@@ -74,8 +74,7 @@ export function CartPage() {
               <span className="font-bold">{formatPrice(item.quantity * item.product.priceCents)}</span>
               <button
                 type="button"
-                aria-label={`Remove ${item.product.name}`}
-                className="px-1 py-3 text-sm text-muted underline hover:text-ink disabled:opacity-40"
+                className="px-1 py-3 text-sm text-muted underline transition-colors duration-150 motion-reduce:transition-none hover:text-ink disabled:opacity-40"
                 disabled={remove.isPending}
                 onClick={() => remove.mutate(item.productId)}
               >
@@ -94,7 +93,7 @@ export function CartPage() {
           </p>
           <button
             type="button"
-            className="h-13 rounded-full bg-ink font-bold text-white hover:bg-ink/90 disabled:opacity-40"
+            className="h-13 rounded-full bg-ink font-bold text-white hover:bg-ink/90 disabled:opacity-40 transition duration-150 active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100"
             disabled={checkout.isPending}
             onClick={() => checkout.mutate()}
           >
