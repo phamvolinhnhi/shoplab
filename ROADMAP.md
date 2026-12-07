@@ -91,7 +91,7 @@ planner ──► be-coder ─┐
         └─► fe-coder ─┴─► tester ──► security-reviewer ──► reviewer ──► HUMAN approve
 ```
 - `be-coder` chỉ sửa `apps/api/`, `fe-coder` chỉ sửa `apps/web/`. Đây là ví dụ rõ ràng về tách vai trò
-- `ai-review.yml`: reviewer agent tự review mọi PR, có quality gate `VERDICT: PASS/FAIL`
+- Job `review` trong `ci.yml`: reviewer agent tự review mọi PR sau khi CI xanh; job fail nếu dòng cuối không phải `VERDICT: PASS`
 - Feature admin (B-16) bắt buộc có `security-reviewer`
 
 **Task:** B-16 → B-19
