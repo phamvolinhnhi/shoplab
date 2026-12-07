@@ -103,7 +103,11 @@ jobs:
                first apply .claude/agents/security-reviewer.md and include its findings + SECURITY verdict.
             2. Then apply .claude/agents/reviewer.md.
             Post ONE PR comment. The last line must be VERDICT: PASS or VERDICT: FAIL.
-          claude_args: "--max-turns 25 --allowedTools Read,Grep,Glob,Bash(git diff:*),Bash(git log:*),Bash(git show:*),Bash(gh pr diff:*),Bash(gh pr view:*),Bash(gh pr checks:*),Bash(gh pr comment:*)"
+          # The tool list is quoted: the action splits claude_args on spaces, so an unquoted
+          # "Bash(git diff:*)" became two broken rules and every Bash call was denied.
+          claude_args: |
+            --max-turns 25
+            --allowedTools "Read,Grep,Glob,Bash(git diff:*),Bash(git log:*),Bash(git show:*),Bash(gh pr diff:*),Bash(gh pr view:*),Bash(gh pr checks:*),Bash(gh pr comment:*)"
       - name: Require VERDICT PASS
         env:
           GH_TOKEN: ${{ github.token }}
