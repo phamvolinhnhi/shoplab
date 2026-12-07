@@ -69,3 +69,47 @@ jobs:
         with:
           name: playwright-report
           path: apps/web/test-results
+
+  # L4 quality gate: the reviewer agent runs only after CI has finished, so it judges real results
+  # instead of pending checks, and the job fails unless the review ends with VERDICT: PASS.
+  review:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    needs: [checks, ui-e2e]
+    permissions:
+      contents: read
+      pull-requests: write
+      issues: write
+      checks: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: start
+        run: echo "at=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_OUTPUT"
+      - uses: anthropics/claude-code-action@v1
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          prompt: |
+            Review PR #${{ github.event.pull_request.number }} in ${{ github.repository }}.
+            Get the diff with `gh pr diff ${{ github.event.pull_request.number }}`.
+            You cannot run pnpm here. This job starts only after the `checks` job (lint, typecheck,
+            unit tests, API e2e, build) and the `ui-e2e` job have passed, so treat those as green.
+            1. If the diff touches auth, guards, admin, payment, migrations or user data,
+               first apply .claude/agents/security-reviewer.md and include its findings + SECURITY verdict.
+            2. Then apply .claude/agents/reviewer.md.
+            Post ONE PR comment. The last line must be VERDICT: PASS or VERDICT: FAIL.
+          claude_args: "--max-turns 12 --allowedTools Read,Grep,Glob,Bash(git diff:*),Bash(git log:*),Bash(gh pr diff:*),Bash(gh pr view:*),Bash(gh pr checks:*),Bash(gh pr comment:*)"
+      - name: Require VERDICT PASS
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          SINCE: ${{ steps.start.outputs.at }}
+        run: |
+          # Only a comment posted by this run counts, so an older PASS cannot satisfy the gate.
+          body=$(gh pr view "$PR" --json comments \
+            --jq '[.comments[] | select(.createdAt >= $ENV.SINCE) | select(.body | test("VERDICT: (PASS|FAIL)"))] | last | .body // ""')
+          verdict=$(printf '%s\n' "$body" | awk 'NF { line = $0 } END { print line }' | tr -d '[:space:]')
+          echo "Last line of the review: ${verdict:-<no review comment>}"
+          [ "$verdict" = "VERDICT:PASS" ]

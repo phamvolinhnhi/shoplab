@@ -52,7 +52,7 @@ cd apps/web && npx playwright install chromium && pnpm test:e2e
 | `.claude/skills/` | L2+ | `add-api-endpoint`, `add-page`, `db-migration`, `write-tests` |
 | `.claude/agents/` | L4+ | planner, be-coder, fe-coder, tester, security-reviewer, reviewer |
 | `.claude/settings.json` | L5 | Permission allow/deny |
-| `.github/workflows/` | L3–L5 | `ci.yml`, `ai-review.yml`, `ai-agent.yml` |
+| `.github/workflows/` | L3–L5 | `ci.yml` (gồm job AI review), `ai-agent.yml` |
 | `governance/` | L5 | Scope, permission matrix, escalation và approval |
 | `scripts/` | Tất cả | `create-issues.sh`, `collect-evidence.sh`, `kpi-report.mjs` |
 
