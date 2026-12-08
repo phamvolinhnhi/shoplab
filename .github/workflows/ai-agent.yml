@@ -51,6 +51,7 @@ jobs:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           label_trigger: ai-ready
           track_progress: true # live checklist comment on the issue = audit trail
+          show_full_output: true
           prompt: |
             You are ShopLab's digital engineer. Handle issue #${{ github.event.issue.number }}.
             Follow AGENTS.md, CLAUDE.md, governance/scope-charter.md and governance/escalation-and-approval.md.
