@@ -80,6 +80,31 @@ describe('Shop flow (e2e)', () => {
       .set('Authorization', `Bearer ${token}`)
       .expect(200);
     expect(orders.body).toHaveLength(1);
+
+    const product = await app.get(DataSource).getRepository(Product).findOneByOrFail({ id: productId });
+    expect(product.stock).toBe(8);
+  });
+
+  it('returns 409 and keeps stock and cart when checkout exceeds stock', async () => {
+    await request(app.getHttpServer())
+      .post('/api/cart/items')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ productId, quantity: 9 })
+      .expect(201);
+
+    await request(app.getHttpServer())
+      .post('/api/orders/checkout')
+      .set('Authorization', `Bearer ${token}`)
+      .expect(409);
+
+    const product = await app.get(DataSource).getRepository(Product).findOneByOrFail({ id: productId });
+    expect(product.stock).toBe(8);
+    const cart = await request(app.getHttpServer())
+      .get('/api/cart')
+      .set('Authorization', `Bearer ${token}`)
+      .expect(200);
+    expect(cart.body.totalCents).toBe(13500);
+    await app.get(DataSource).query('TRUNCATE cart_items RESTART IDENTITY');
   });
 
   it.each([0, -1, 1.5])('rejects cart quantity %p with 400', async (quantity) => {
