@@ -1,7 +1,12 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, Repository } from 'typeorm';
-import { CartItem, Order, OrderItem } from '../database/entities';
+import { CartItem, Order, OrderItem, Product } from '../database/entities';
 
 @Injectable()
 export class OrdersService {
@@ -12,12 +17,25 @@ export class OrdersService {
 
   /**
    * Create an order from the user's cart and clear the cart.
-   * SEEDED BUG (backlog B-21): stock is neither checked nor decremented.
+   * Stock is decremented atomically in the same transaction; 409 if any item is short.
    */
   async checkout(userId: number) {
     return this.dataSource.transaction(async (tx) => {
       const items = await tx.find(CartItem, { where: { userId } });
       if (items.length === 0) throw new BadRequestException('Cart is empty');
+
+      // Fixed order avoids deadlocks between concurrent checkouts; the conditional UPDATE
+      // prevents overselling without a read-modify-write race.
+      const byProduct = [...items].sort((a, b) => a.productId - b.productId);
+      for (const item of byProduct) {
+        const result = await tx
+          .createQueryBuilder()
+          .update(Product)
+          .set({ stock: () => 'stock - :qty' })
+          .where('id = :id AND stock >= :qty', { id: item.productId, qty: item.quantity })
+          .execute();
+        if (!result.affected) throw new ConflictException('Insufficient stock');
+      }
 
       const totalCents = items.reduce((sum, i) => sum + i.quantity * i.product.priceCents, 0);
       const order = await tx.save(
