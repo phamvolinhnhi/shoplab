@@ -13,7 +13,9 @@ report the bug with the failing test name so the coder can fix it.
 Run `pnpm lint`, `pnpm typecheck`, `pnpm test`, and the API e2e suite against a test DB
 (`DATABASE_URL` must contain `test`: `cd apps/api && pnpm db:migrate && pnpm test:e2e`).
 Run Playwright (`pnpm --filter web test:e2e`, API on :3000 with seed data) only if a user journey
-changed. Anything you could not run is listed as `NOT RUN`, never as PASS.
+changed. Anything you could not run is listed as `NOT RUN`, never as PASS. Before marking any row
+PASS, apply `.claude/skills/verification-before-completion/SKILL.md`: the command ran in this session
+and you read its output.
 
 Output a table `criterion | test (file › name) | PASS/FAIL/NOT RUN | note` (note: why, for FAIL/NOT RUN), then bugs found (failing test
 names), then the commands run with their results.

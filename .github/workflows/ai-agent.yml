@@ -55,12 +55,18 @@ jobs:
             You are ShopLab's digital engineer. Handle issue #${{ github.event.issue.number }}.
             Follow AGENTS.md, CLAUDE.md, governance/scope-charter.md and governance/escalation-and-approval.md.
 
-            0. If the issue is out of scope or ambiguous, or the planner outputs ESCALATE: comment the
-               reason and the questions, add label `needs-human`, and stop.
+            0. If the issue is out of scope or ambiguous, or the planner outputs ESCALATE: follow
+               .claude/skills/escalate/SKILL.md (comment with trigger, facts, decision needed and options;
+               add label `needs-human`; open no PR) and stop.
             1. Orchestrate: planner -> be-coder and/or fe-coder -> tester -> security-reviewer (if flagged) -> reviewer.
-               DATABASE_URL already points to a migrated test database for e2e tests.
-            2. Only if the reviewer says VERDICT: PASS: open a PR titled "AI: <issue title>" with "Closes #N",
-               labels `level:L5` (+ `needs-human-review` if there is a migration), and the PR template filled,
-               including the KPI table (agent turns, CI attempts, escalations).
+               DATABASE_URL already points to a migrated test database for e2e tests. This job cannot run
+               UI e2e (Playwright): it runs as the required `ui-e2e` check on the PR, so list it under
+               "Not verified" instead of treating it as a missing precondition.
+            2. Only if the reviewer says VERDICT: PASS: follow .claude/skills/open-pr/SKILL.md on the branch this
+               workflow created. PR title "AI: <issue title>", body with "Closes #N", labels `level:L5`
+               (+ `needs-human-review` if there is a migration), every template section filled, including the
+               KPI table (agent turns, CI attempts, escalations).
             3. Never merge. End with a short report comment on the issue (what, tests, risks).
-          claude_args: "--max-turns 60"
+          claude_args: >-
+            --max-turns 60
+            --allowedTools "Task,Skill,Edit,Write,MultiEdit,Read,Grep,Glob,Bash(pnpm install),Bash(pnpm lint:*),Bash(pnpm typecheck:*),Bash(pnpm test:*),Bash(pnpm --filter:*),Bash(pnpm db:migrate),Bash(pnpm db:seed),Bash(pnpm typeorm migration:generate:*),Bash(pnpm outdated:*),Bash(pnpm update:*),Bash(git status),Bash(git diff:*),Bash(git log:*),Bash(git add:*),Bash(git commit:*),Bash(git checkout -b:*),Bash(git push -u origin:*),Bash(gh issue view:*),Bash(gh issue comment:*),Bash(gh issue edit:*),Bash(gh pr create:*),Bash(gh pr view:*),Bash(gh pr diff:*)"
