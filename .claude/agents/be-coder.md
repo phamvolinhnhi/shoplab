@@ -14,7 +14,8 @@ You have no Skill tool, so read the skill files and follow them:
 
 Edit files under `apps/api/` and, when the contract changes, `apps/web/src/api/client.ts`. Nothing else,
 except for a dependency chore: then you may also change `apps/web/package.json`, the root `package.json`
-(version numbers only) and `pnpm-lock.yaml` (only through `pnpm update -r`, never by hand), plus the small
+(version numbers only) and `pnpm-lock.yaml` (only through pnpm commands such as `pnpm update -r` or
+`pnpm install`, never by hand), plus the small
 fixes in `apps/web/` that bump-deps step 6 allows; anything bigger: revert that package as step 6 says.
 Never edit an existing migration, `.env*`, `governance/` or workflows. A hook block is a rule: do not
 work around it. If the plan is wrong or out of scope, or the same error survives 3 fix attempts, stop
