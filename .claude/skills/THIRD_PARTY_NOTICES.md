@@ -24,6 +24,20 @@ field, the repository ships no LICENSE file). Local changes:
 | `web-design-guidelines` | Rules snapshot `references/command.md` unchanged (SHA-256 as in `SKILL.md`). Replaced the curl-based update steps with an Owner-only note and added a "ShopLab note". |
 
 To update: copy the upstream folders again, re-apply the changes above and update the commit id.
+
+## Caveman skill
+
+`caveman` is from [JuliusBrussee/caveman](https://github.com/JuliusBrussee/caveman) (commit
+`c5fea1e0b4f1a619f1c92f0ca5faa78d746bff97`, Apache License 2.0, full text in `.agents/skills/LICENSE-caveman.txt`).
+It was installed with the `skills` CLI: the files live in `.agents/skills/caveman/`, `.claude/skills/caveman` is a
+symlink to them, and `skills-lock.json` pins the source, commit and hash. There are no local changes. To update,
+reinstall with the CLI and commit the new lock file; do not edit the files in place.
+
+It is used for chat replies only. Code, commit messages, PR bodies, `.ai/runs/` handoffs and docs keep full prose
+(`CLAUDE.md`; the skill itself exempts anything persisted outside chat). The other skills of that repo are not
+installed here: they overlap project skills (`db-migration`, `fix-bug`, the reviewer flow) or are personal tools
+for the Owner, and every installed skill adds its description to each session's context.
+
 Project rules (`AGENTS.md`, `apps/*/AGENTS.md`, `governance/`) always win over these skills.
 
 ---
