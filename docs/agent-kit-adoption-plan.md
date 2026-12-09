@@ -1,7 +1,7 @@
-# Plan: tách config agent thành bộ dùng lại được (agent-kit) · v3
+# Plan: tách config agent thành bộ dùng lại được (agent-kit) · v3.1
 
 **Trạng thái:** P0 xong, Owner đã duyệt "plugin + guard ở lại project" và repo `agent-kit` **public** (09/12/2026,
-[agent-kit-decision.md](agent-kit-decision.md)); P1a–P6 chưa bắt đầu
+[agent-kit-decision.md](agent-kit-decision.md)); P1a-1 xong (schema rút gọn, mục 4); P1a-2 trở đi chưa bắt đầu
 **Cập nhật:** 09/12/2026 · **Branch gốc:** `master` · Lịch sử thay đổi: mục 11
 
 ## 1. Mục tiêu và tiêu chí hoàn thành
@@ -31,12 +31,14 @@ Node, không dùng npm package). GitLab hay hooks viết bằng ngôn ngữ khá
    `doctor` so với config và in ra phần cần dán.
 2. **Core nói về vai trò, không nói về stack.** Đơn vị là **app** (một thư mục, có các lệnh check).
    Chỉ có một agent `coder`, được gọi riêng cho từng app.
-3. **Mở rộng bằng khai báo, không sửa core:** `taskSkills` (loại task → skill), `reviews` (path → checklist
-   + verdict), `.claude/local/<role>.md` (luật bổ sung cho một agent). P0-Q5 cho thấy trùng tên **không** override
+3. **Mở rộng bằng khai báo, không sửa core:** `reviews` (path prefix → skill + verdict) và
+   `.claude/local/<role>.md` (luật bổ sung cho một agent). Chọn skill cho task thì dựa vào `description` của skill. P0-Q5 cho thấy trùng tên **không** override
    được agent core, nên đây là cách mở rộng duy nhất.
 4. **Bảo vệ thì fail closed và không phụ thuộc plugin.** Guard và config là file trong repo; guard có
    danh sách tối thiểu viết cứng, và chặn mọi thứ khi config thiếu hoặc hỏng.
-5. **Không thêm dependency.** Path so theo prefix (không glob); config được kiểm tra bằng validator viết tay;
+5. **Config chỉ chứa thứ có người đọc.** Mỗi field phải được một hook, `doctor` hoặc agent đọc, và không trùng với
+   thông tin đã có trong `AGENTS.md`, governance hay `description` của skill (Owner chốt 09/12, mục 11).
+6. **Không thêm dependency.** Path so theo prefix (không glob); config được kiểm tra bằng validator viết tay;
    JSON Schema chỉ để editor gợi ý.
 
 ## 3. Kiến trúc
@@ -68,81 +70,48 @@ Mọi agent core bắt đầu bằng cùng một đoạn mở đầu. Đoạn n�
 
 ## 4. Config (schema v1)
 
-ShopLab, đặt tại `.claude/project.config.json` (protected):
+ShopLab, đặt tại `.claude/project.config.json` (protected). Đây là trạng thái đích sau P1b; bản hiện tại chưa có
+`.claude/agent-kit/` trong `protectedPaths` (quyết định D3 của P1a):
 
 ```json
 {
   "$schema": "./agent-kit/project.config.schema.json",
   "schemaVersion": 1,
-  "name": "shoplab",
   "baseBranch": "master",
   "docs": ["AGENTS.md", "governance/scope-charter.md"],
-  "limits": { "maxFiles": 15, "maxLines": 500, "maxFixAttempts": 3, "maxStopBlocks": 3 },
-
+  "limits": { "maxFiles": 15, "maxLines": 500 },
   "apps": [
     {
       "name": "api", "path": "apps/api", "docs": ["apps/api/AGENTS.md"],
       "sources": { "dirs": ["src/", "test/"], "exts": [".ts"] },
-      "tests":   { "dirs": ["src/", "test/"], "suffixes": [".spec.ts", ".e2e-spec.ts"] },
       "checks": {
         "lintFile":  ["node_modules/.bin/eslint", "--no-warn-ignored", "{file}"],
         "lint":      ["pnpm", "--filter", "api", "lint"],
         "typecheck": ["pnpm", "--filter", "api", "typecheck"],
         "test":      ["pnpm", "--filter", "api", "test"]
-      },
-      "extraChecks": [
-        { "name": "e2e", "run": "cd apps/api && pnpm db:migrate && pnpm test:e2e",
-          "when": "any change in this app", "note": "DATABASE_URL must contain 'test'" }
-      ]
+      }
     },
     {
       "name": "web", "path": "apps/web", "docs": ["apps/web/AGENTS.md"],
       "sources": { "dirs": ["src/", "e2e/"], "exts": [".ts", ".tsx"] },
-      "tests":   { "dirs": ["src/", "e2e/"], "suffixes": [".test.ts", ".test.tsx", ".spec.ts"] },
       "checks": {
         "lintFile":  ["node_modules/.bin/eslint", "--no-warn-ignored", "{file}"],
         "lint":      ["pnpm", "--filter", "web", "lint"],
         "typecheck": ["pnpm", "--filter", "web", "typecheck"],
         "test":      ["pnpm", "--filter", "web", "test"]
-      },
-      "extraChecks": [
-        { "name": "ui-e2e", "run": "pnpm --filter web test:e2e",
-          "when": "a user journey changed", "note": "API on :3000 with seed data" }
-      ]
+      }
     }
   ],
   "fullCheck": [["pnpm", "lint"], ["pnpm", "typecheck"], ["pnpm", "test"]],
-  "extraAllow": ["Bash(pnpm install)", "Bash(pnpm db:migrate)", "Bash(pnpm db:seed)",
-                 "Bash(pnpm --filter api db:revert)", "Bash(pnpm typeorm migration:generate:*)",
-                 "Bash(pnpm outdated -r)", "Bash(pnpm update -r)"],
-
   "protectedPaths": [".github/workflows", "governance/", ".claude/settings.json",
                      ".claude/project.config.json", ".claude/agent-kit/", "evidence/kpi/",
                      "apps/api/src/database/migrations/", ".env"],
-
-  "taskSkills": [
-    { "when": "new or changed API route, query param or response field", "skill": "add-api-endpoint" },
-    { "when": "entity or schema change", "skill": "db-migration", "flags": ["security-review", "needs-review-label"] },
-    { "when": "new or changed page or component", "skill": "add-page" },
-    { "when": "minor/patch dependency update", "skill": "bump-deps" }
-  ],
   "reviews": [
     { "skill": "checkout-review", "verdict": "CHECKOUT",
       "paths": ["apps/api/src/cart/", "apps/api/src/orders/", "apps/web/src/pages/CartPage", "apps/web/src/pages/OrdersPage"] },
-    { "skill": "web-design-guidelines", "paths": ["apps/web/src/"], "exts": [".tsx"] }
+    { "skill": "web-design-guidelines", "paths": ["apps/web/src/"] }
   ],
-
-  "security": {
-    "paths": ["apps/api/src/auth/", "apps/api/src/database/migrations/"],
-    "areas": ["auth", "roles/admin", "payments", "user data", "migration"],
-    "checklist": "apps/api/AGENTS.md#security"
-  },
-  "escalation": {
-    "outOfScope": ["auth", "roles/JWT", "rate limiting", "payments", "destructive migration",
-                   "new dependency", "major bump", "CI/governance"],
-    "labels": { "needsHuman": "needs-human", "needsReview": "needs-human-review" }
-  },
-  "flow": { "required": ["planner", "tester", "reviewer"], "runsDir": ".ai/runs" }
+  "securityPaths": ["apps/api/src/auth/", "apps/api/src/database/migrations/"]
 }
 ```
 
@@ -150,42 +119,57 @@ Fixture thứ hai (cũng là ví dụ trong `ADOPTING.md`): app Python đơn l�
 
 ```json
 {
-  "schemaVersion": 1, "name": "clinic-booking", "baseBranch": "main",
-  "docs": ["AGENTS.md"], "limits": { "maxFiles": 10, "maxLines": 400, "maxFixAttempts": 3, "maxStopBlocks": 3 },
+  "schemaVersion": 1, "baseBranch": "main",
+  "docs": ["AGENTS.md"], "limits": { "maxFiles": 10, "maxLines": 400 },
   "apps": [{ "name": "app", "path": ".",
     "sources": { "dirs": ["src/", "tests/"], "exts": [".py"] },
-    "tests": { "dirs": ["tests/"], "suffixes": ["_test.py"] },
     "checks": { "lintFile": ["ruff", "check", "{file}"], "typecheck": ["mypy", "src"], "test": ["pytest", "-q"] } }],
   "fullCheck": [["ruff", "check", "."], ["mypy", "src"], ["pytest", "-q"]],
   "protectedPaths": [".github/workflows", "governance/", ".claude/settings.json", ".claude/project.config.json",
                      ".claude/agent-kit/", "migrations/", ".env"],
-  "taskSkills": [], "reviews": [{ "skill": "booking-review", "verdict": "BOOKING", "paths": ["src/booking/"] }],
-  "security": { "paths": ["src/auth/"], "areas": ["auth", "patient data"] },
-  "escalation": { "outOfScope": ["auth", "patient data export", "new dependency"],
-                  "labels": { "needsHuman": "needs-human", "needsReview": "needs-human-review" } },
-  "flow": { "required": ["planner", "tester", "reviewer"], "runsDir": ".ai/runs" }
+  "reviews": [{ "skill": "booking-review", "verdict": "BOOKING", "paths": ["src/booking/"] }],
+  "securityPaths": ["src/auth/"]
 }
 ```
+
+Field nào đọc ở đâu:
+
+| Field | Ai đọc |
+|---|---|
+| `$schema` | editor (gợi ý khi gõ) |
+| `baseBranch` | reviewer, open-pr |
+| `docs`, `apps[].docs` | mọi agent khi bắt đầu; `doctor` kiểm tra tồn tại |
+| `limits.maxFiles`, `limits.maxLines` | planner, reviewer |
+| `apps[].name`, `apps[].path` | coder (gọi theo app), hooks |
+| `apps[].sources` | lint hook, check-on-stop (file nào thuộc app nào) |
+| `apps[].checks`, `fullCheck` | hooks, coder, tester, reviewer; `doctor` suy ra `allow` |
+| `protectedPaths` | guard, `doctor` |
+| `reviews` | planner, reviewer (chọn checklist theo path, kết quả cố định) |
+| `securityPaths` | planner (bật `security-review` theo path) |
+
+Không đưa vào config (đã có chỗ khác): quy ước test và lệnh e2e (`## Tests` và Commands trong `<app>/AGENTS.md`),
+phạm vi và label escalation (governance, `AGENTS.md`), chọn skill theo loại task (`description` của skill),
+quy trình planner/tester/reviewer và `.ai/runs/`, giới hạn 3 lần sửa/3 lần chặn khi stop (hằng số của kit).
 
 Quy tắc của schema:
 - `checks.*` là mảng `[cmd, ...args]`, chạy bằng `execFileSync` (không qua shell), với `cwd` là `app.path`;
   `{file}` là path tính từ `app.path`. Thiếu key nào thì bỏ qua check đó.
-- `extraChecks[].run` là chuỗi để **agent** đọc; hooks không bao giờ chạy lệnh này.
-- `extraAllow` viết sẵn theo cú pháp permission của Claude Code; `doctor` gộp với `checks` và `fullCheck` để in ra `allow`.
+- App có `checks.lintFile` hoặc `checks.typecheck` thì bắt buộc có `sources`. `{file}` phải là một phần tử riêng của mảng.
+- Field lạ (kể cả các field đã bỏ ở v3.1) bị báo lỗi, để config kiểu cũ fail rõ ràng thay vì bị đọc một nửa.
 - `paths` là prefix tính từ gốc repo; `path: "."` hợp lệ.
-- Thêm trường mới chỉ cần tăng bản minor của kit. Đổi tên hoặc xóa trường thì tăng `schemaVersion`, và `doctor` in hướng dẫn nâng cấp.
+- Bản rút gọn này vẫn là `schemaVersion: 1` vì chưa phát hành. Từ khi phát hành: thêm trường mới chỉ cần tăng bản minor của kit. Đổi tên hoặc xóa trường thì tăng `schemaVersion`, và `doctor` in hướng dẫn nâng cấp.
 
 ## 5. Phạm vi sửa khi đổi project
 
 | File | Khi nào | Ai | Ghi chú |
 |---|---|---|---|
 | `.claude/project.config.json` | luôn | Owner | copy template; editor gợi ý theo schema |
-| `.claude/settings.json` | luôn | Owner | dán từ `doctor --print settings` (`allow`, `deny`, hook guard, plugin) |
+| `.claude/settings.json` | luôn | Owner | dán phần `doctor --print settings` suy ra từ config (`deny`, `allow` cho lệnh check, hook guard, plugin); quyền bổ sung khác Owner tự giữ |
 | `AGENTS.md`, phần `## Project` | luôn | Owner/agent | phần `## Core rules` copy nguyên |
 | `governance/` (3 file) | chạy agent tự động | Owner | template, chỉ điền `<...>` |
 | `.github/workflows/` (2 file) | chạy agent trong CI | Owner | template; chỉ sửa khối `# PROJECT: setup`; `--allowedTools` lấy từ `doctor --print allowed-tools` |
 | `.claude/agent-kit/` | luôn | Owner | **copy** từ tag của kit, không sửa |
-| `<app>/AGENTS.md` (`## Tests`, `## Security`) | nên có | Owner/agent | |
+| `<app>/AGENTS.md` (`## Tests`, Commands, `## Security`) | **luôn** | Owner/agent | thay cho các field test/e2e đã bỏ khỏi config |
 | review skill của domain | nên có | Owner/agent | 1–2 checklist, kết thúc bằng `<VERDICT>: PASS\|FAIL` |
 | skill theo stack | tùy | | dùng lại nếu cùng stack |
 | `.claude/local/<role>.md` | tùy | Owner | luật bổ sung cho một agent |
@@ -198,16 +182,19 @@ project và trong CI. Mỗi lỗi in ra **file, chỗ sai, cách sửa**.
 | Kiểm tra | Mức |
 |---|---|
 | Config đúng schema, `schemaVersion` được hỗ trợ | error |
-| `apps[].path`, `docs`, `apps[].docs` tồn tại | error |
+| `apps[].path`, `docs`, `apps[].docs`, `securityPaths` tồn tại | error |
 | Executable của `checks` tìm thấy được (có thể chưa có trước khi cài dependency) | warning |
-| Skill trong `taskSkills`/`reviews` có trong `.claude/skills/`; không trùng tên với skill core (danh sách tên skill core nằm trong `VERSION`) | error |
+| Skill trong `reviews[].skill` có trong `.claude/skills/`; không trùng tên với skill core (danh sách tên skill core nằm trong `VERSION`) | error |
 | `deny` phủ hết `protectedPaths` (`Edit(...)`; thêm `Read(...)` cho `.env*`); có `Bash(claude plugin:*)` | error |
 | Hook guard được đăng ký trong `settings.json` và trỏ tới `.claude/agent-kit/` | error |
-| `allow` và `--allowedTools` trong workflow chứa hết lệnh của config | warning, in phần còn thiếu |
+| `allow` và `--allowedTools` trong workflow chứa hết lệnh trong `checks` (trừ `lintFile`) và `fullCheck` | warning, chỉ báo phần **thiếu**, không báo phần thừa (quyền bổ sung là của Owner) |
 | CODEOWNERS phủ hết `protectedPaths` (hiểu được dòng `*`) | warning |
-| Còn placeholder `<...>` trong config, `AGENTS.md`, governance, workflows | error |
+| Còn placeholder trong config | error (P1a-1 đã có trong validator) |
+| Còn placeholder trong `AGENTS.md`, governance, workflows | error, **từ P4**: các file này đang có chữ hợp lệ dạng `<script>`, nên P4 phải định nghĩa token riêng, ví dụ `<TODO: ...>` |
 | `AGENTS.md` có `## Core rules (agent-kit vX.Y)` và `## Project`; X.Y khớp `VERSION` | warning |
 | File trong `.claude/agent-kit/` khớp checksum ghi trong `VERSION` (không bị sửa tại chỗ) | error |
+
+`project.config.schema.json` (P1a-2) phải theo đúng schema rút gọn, kể cả rule `sources` bắt buộc khi có `lintFile`/`typecheck`.
 
 Việc kiểm tra core không chứa tên riêng của project **không** nằm trong `doctor` (core trong plugin không có
 trong repo). Việc đó do `kit-neutral.test.mjs` làm trong CI của kit.
@@ -226,13 +213,14 @@ subagent không tự nhận `AGENTS.md` (Q6).
 
 ### P1a · Config, schema, doctor, fixtures
 
-Tạo `.claude/agent-kit/`: `config.mjs` (validator), `doctor.mjs`, `project.config.schema.json`, `VERSION`.
-Tạo `.claude/project.config.json`, `fixtures/` (shoplab, python-single, three-apps), `config.test.mjs`, `doctor.test.mjs`.
-Thêm `node .claude/agent-kit/doctor.mjs` và `.claude/agent-kit/*.test.mjs` vào script `test` trong `package.json` gốc.
-Thêm `.claude/project.config.json` vào `PROTECTED` trong `lib.mjs` hiện tại, để config được bảo vệ ngay.
-Khoảng 10 file.
-Owner: thêm `Edit(.claude/project.config.json)` và `Edit(.claude/agent-kit/**)` vào `deny` trước khi merge.
-**Done:** `pnpm test` pass; `doctor` trên ShopLab không có error; mỗi kiểm tra ở mục 6 có một fixture sai
+Tách thành 3 PR vì toàn bộ P1a vượt 500 dòng (handoff: `.ai/runs/agent-kit-p1a/`):
+- **P1a-1 · ✅ xong 09/12:** `config.mjs` (validator), `.claude/project.config.json` (schema rút gọn), 2 fixture,
+  `config.test.mjs`, config vào `PROTECTED`; Owner thêm `deny` cho config và `Edit(**/.env*)`.
+- **P1a-2:** `doctor.mjs` (kiểm tra nội dung repo), `project.config.schema.json`, `VERSION`, `doctor.test.mjs`; thêm `doctor` vào script `test`.
+- **P1a-3:** `doctor` so config với `deny`, `allow`/`--allowedTools`, CODEOWNERS; `--print settings|allowed-tools|codeowners`.
+
+`deny` cho `.claude/agent-kit/**` để tới cuối P1b (D3), vì nếu thêm sớm thì các PR sau không tạo được file trong thư mục đó.
+**Done:** `pnpm test` pass; `doctor` trên ShopLab không có error; mỗi kiểm tra đã làm ở mục 6 có một fixture sai
 và in đúng gợi ý sửa.
 
 ### P1b · Hooks đọc config
@@ -240,11 +228,15 @@ và in đúng gợi ý sửa.
 - Chuyển `guard-protected-paths.mjs` và `lib.mjs` vào `.claude/agent-kit/`. `PROTECTED` = danh sách core ∪ config. Guard fail closed.
 - `lintTarget`/`changedApps` dùng `apps[].path/sources`, xử lý được `path: "."`.
 - `lint-file.mjs` chạy `checks.lintFile`. `typecheck-on-stop.mjs` đổi tên thành `check-on-stop.mjs`, chạy
-  `checks.typecheck` (bỏ qua app nào không có), `MAX_BLOCKS` = `limits.maxStopBlocks`, prefix file tạm = `name`.
+  `checks.typecheck` (bỏ qua app nào không có). `MAX_BLOCKS` là hằng số 3 của kit; prefix file tạm là hằng số trung lập
+  cộng hash đường dẫn project (hiện `typecheck-on-stop.mjs` viết cứng `shoplab-typecheck-` và `apps/`).
   Trong lúc chưa có plugin, hai hook này nằm ở `.claude/hooks/`.
 - Test hooks chạy trên cả 3 fixture; cập nhật hooks README.
+- Lint (và nếu được, typecheck bằng `// @ts-check`) cho các file `.mjs` trong `.claude/`: hiện `pnpm lint`/`typecheck` chỉ quét `apps/` (Owner đồng ý 09/12).
+- Xem lại: `sources.exts` rỗng thì `lintFile` không bao giờ chạy; cân nhắc bắt buộc không rỗng khi có `lintFile`/`typecheck`.
 
-Khoảng 9 file. Owner: sửa đường dẫn hook trong `settings.json` (guard → `.claude/agent-kit/`, `check-on-stop`).
+Khoảng 9 file. Owner: sửa đường dẫn hook trong `settings.json` (guard → `.claude/agent-kit/`, `check-on-stop`);
+thêm `.claude/agent-kit/` vào `protectedPaths` của config (sửa tay) và `Edit(.claude/agent-kit/**)` vào `deny` (O4).
 Hai file guard di chuyển vào path protected nên phải tạo ở chỗ mới trước, Owner thêm `deny` sau. Cách làm
 giống P1a: một PR, Owner sửa `settings.json` trước khi merge.
 **Done:** `pnpm test` pass; các lệnh "Try it" trong hooks README ra đúng exit code; sửa thử một file `.ts`
@@ -254,14 +246,17 @@ thì lint hook vẫn bắt lỗi.
 
 - `be-coder` + `fe-coder` gộp thành **`coder`**: gọi với `app: <name>`, chỉ sửa trong `app.path` (cộng với
   file mà plan ghi rõ là contract chung, ví dụ `client.ts`). Handoff `NN-coder-<app>.md`.
-- `planner`: plan theo từng app; risk flags từ `security`, `reviews`, `taskSkills[].flags`.
-- `tester`: chỉ sửa file khớp `apps[].tests`; chạy `checks` và các `extraChecks` có `when` khớp. Đoạn mở đầu
+- `planner`: plan theo từng app; risk flags từ `securityPaths`, path khớp `reviews`, và các vùng nhạy cảm ghi trong
+  `AGENTS.md`/governance. Skill chọn theo `description`.
+- `tester`: chỉ sửa file test theo mục `## Tests` của `<app>/AGENTS.md`; chạy `checks`, `fullCheck` và các lệnh
+  bổ sung (e2e…) ghi trong Commands của `AGENTS.md`. Đoạn mở đầu
   sửa luôn lỗi hiện tại: `tester.md` chưa bảo agent đọc `AGENTS.md`.
-- `reviewer`: dùng `baseBranch`, `limits`; với mỗi `reviews` khớp path thì áp checklist đó; `<verdict>: FAIL` ⇒ `VERDICT: FAIL`.
+- `reviewer`: dùng `baseBranch`, `limits` (`maxFiles`, `maxLines`); với mỗi `reviews` khớp path thì áp checklist đó; `<verdict>: FAIL` ⇒ `VERDICT: FAIL`.
 - `security-reviewer`: baseline chung (authZ/IDOR, input validation, secrets/PII, injection, lỗi trả về chung chung,
-  migration phá dữ liệu) + `security.checklist`. P2 tạo mục `## Security` trong `apps/api/AGENTS.md` từ phần
+  migration phá dữ liệu) + mục `## Security` của `<app>/AGENTS.md` (đọc qua `apps[].docs`). P2 tạo mục `## Security` trong `apps/api/AGENTS.md` từ phần
   NestJS hiện có trong agent (ví dụ `user.sub`, `passwordHash`).
-- Skill gọi bằng tên trần; agent không gọi agent khác (mục 3).
+- Skill gọi bằng tên trần; agent không gọi agent khác (mục 3). Quy trình planner/tester/reviewer, `.ai/runs/` và
+  giới hạn 3 lần sửa là chữ cố định trong agents và Core rules, không lấy từ config.
 - Thêm `kit-neutral.test.mjs`, regex chặn: `apps/`, tên package manager, `master`/`main` dùng như tên branch, đuôi file của stack.
 - Cập nhật `.ai/runs/README.md` (role `coder`) và `CLAUDE.md` (danh sách role).
 
@@ -273,7 +268,7 @@ output, so đủ 7 mục, AC tương đương, risk flags giống nhau.
 ### P3 · Process skills
 
 - `escalate`: dùng **ID trigger cố định** (`out-of-scope`, `ambiguous`, `ci-red`, `review-fail`,
-  `sensitive-area`, `security-fail`, `budget`) thay cho số rule; label lấy từ `escalation.labels`. Bước "Owner
+  `sensitive-area`, `security-fail`, `budget`) thay cho số rule; label (`needs-human`, `needs-human-review`) lấy từ governance và `AGENTS.md`. Bước "Owner
   ghi vào `evidence/L5/exceptions.md`" là của ShopLab, chuyển sang phần Project của `AGENTS.md`.
 - `open-pr`: dùng `baseBranch`; "điền mọi mục của PR template". Phần KPI, `evidence/kpi/`, `--label level:Lx`,
   `scripts/collect-evidence.sh` là của ShopLab, chuyển vào PR template của ShopLab và `.claude/local/` (agent nào mở PR thì role đó).
@@ -340,8 +335,9 @@ Mỗi lần phải sửa core là một bug của kit: sửa trong `agent-kit` r
 | Phase | Branch / PR | Phụ thuộc | Việc của Owner |
 |---|---|---|---|
 | P0 | – | – | duyệt quyết định |
-| P1a | `chore/agent-kit-config-doctor` | P0 | `deny` cho config và `.claude/agent-kit/` |
-| P1b | `chore/agent-kit-hooks-config` | P1a | sửa đường dẫn hook trong `settings.json` |
+| P1a-1 ✅ | `chore/agent-kit-config-doctor` | P0 | `deny` cho config và `.env*` (đã làm) |
+| P1a-2, P1a-3 | `chore/agent-kit-doctor`, `chore/agent-kit-doctor-sync` | P1a-1 | — |
+| P1b | `chore/agent-kit-hooks-config` | P1a-1 | đường dẫn hook trong `settings.json`; `deny` và `protectedPaths` cho `.claude/agent-kit/` |
 | P2 | `chore/agent-kit-generic-agents` | P1a | `ai-agent.yml` dòng 62 |
 | P3 | `chore/agent-kit-generic-skills` (a/b) | P1a | ID trigger trong governance |
 | P4 | `docs/agent-kit-agents-md-templates` | P2, P3 | review |
@@ -355,8 +351,8 @@ P1b, P2 và P3 chạy song song được sau P1a. Chưa ước lượng thời g
 1. Cài plugin `agent-kit` (pin tag) và copy `project-files/` vào `.claude/agent-kit/`.
 2. Copy `templates/project.config.json` và điền; editor gợi ý trường theo schema.
 3. Chạy `doctor`, sửa theo từng dòng cho tới khi hết error.
-4. Dán `doctor --print settings` vào `.claude/settings.json`.
-5. Viết phần `## Project` của `AGENTS.md`, và `<app>/AGENTS.md` (`## Tests`, `## Security`).
+4. Dán `doctor --print settings` vào `.claude/settings.json`, rồi tự thêm các quyền riêng của project.
+5. Viết phần `## Project` của `AGENTS.md`, và `<app>/AGENTS.md` (`## Tests` và Commands là **bắt buộc**, `## Security`).
 6. Viết 1–2 review skill của domain; dùng lại hoặc viết skill theo stack nếu cần.
 7. Owner: governance, CODEOWNERS, workflows (`# PROJECT: setup`, `--allowedTools` lấy từ `doctor`), branch protection.
 8. Chạy `doctor` lần nữa, rồi chạy thử một issue nhỏ qua đủ flow.
@@ -376,6 +372,23 @@ P1b, P2 và P3 chạy song song được sau P1a. Chưa ước lượng thời g
 | Trừu tượng hóa sớm | Không có stack pack, generator hay hỗ trợ GitLab cho tới khi có project thật cần |
 
 ## 11. Lịch sử thay đổi
+
+### v3 → v3.1 (Owner, 09/12: schema rút gọn, sau review P1a-1)
+
+| Field bỏ | Thông tin nằm ở đâu |
+|---|---|
+| `name` | hook đã hash đường dẫn project cho file tạm |
+| `limits.maxFixAttempts`, `limits.maxStopBlocks` | hằng số 3 của kit |
+| `apps[].tests` | `## Tests` trong `<app>/AGENTS.md` (`suffixes` cũng không diễn tả được `test_*.py`) |
+| `apps[].extraChecks` | Commands trong `AGENTS.md` |
+| `extraAllow` | Owner tự giữ trong `settings.json` |
+| `taskSkills` | `description` của skill; cờ security suy từ `securityPaths` |
+| `reviews[].exts` | prefix path là đủ |
+| `security.areas`, `security.checklist`, `escalation` | governance và `<app>/AGENTS.md` (`## Security`) |
+| `flow` | quy trình cố định của kit |
+
+Thêm: `securityPaths`; rule "có `lintFile`/`typecheck` thì phải có `sources`"; field lạ bị báo lỗi.
+Thêm vào P1b: lint các file `.mjs` trong `.claude/`.
 
 ### v2 → v3 (review sau P0)
 
