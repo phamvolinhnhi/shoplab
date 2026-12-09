@@ -14,7 +14,8 @@ description: Commit, push and open a ShopLab pull request with every template se
 2. Never work on `master`. Branch `<type>/B-xx-<slug>` (`feat`, `fix`, `test`, `docs`, `chore`),
    or keep the branch the calling workflow already created.
 3. Check `git status` and `git diff`: only files for this task, no `console.log`, secrets or unrelated
-   changes. More than 15 files or 500 lines (not counting `.ai/runs/`) → `escalate`.
+   changes. Over the diff-size limit in `AGENTS.md` on a PR it binds (changes `apps/`, or a
+   `claude/issue-*` branch) → `escalate`.
 4. Stage files by name (not `git add -A`). Conventional Commits, one logical change per commit:
    `fix(api): reject cart quantity below 1`.
 5. `git push -u origin <branch>`.

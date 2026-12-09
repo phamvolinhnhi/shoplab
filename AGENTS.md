@@ -83,7 +83,13 @@ skill · keep the API contract and `client.ts` in sync · report what you ran an
 - the issue is ambiguous or has no testable acceptance criteria (e.g. B-29 "Improve checkout");
 - it touches auth, roles/JWT, rate limiting, payments, or a destructive migration (drop/rename/type change);
 - it needs a new dependency or a major version bump;
-- the diff would exceed 15 files or 500 lines (agent handoffs in `.ai/runs/` do not count); CI fails 3 times in a row; reviewer says `VERDICT: FAIL` twice.
+- an issue's diff would exceed the diff-size limit (below); CI fails 3 times in a row; reviewer says `VERDICT: FAIL` twice.
+
+**Diff-size limit:** at most `limits.maxFiles` files and `limits.maxLines` lines, from
+`.claude/project.config.json` (the only place the numbers live). Not counted: handoffs in `.ai/runs/`
+and Markdown under `docs/`. It binds every PR that changes any file under `apps/`, and every PR from an
+L5 branch `claude/issue-*`, whatever its branch name or label. Other PRs (agent tooling, plans, docs)
+are not bound: the reviewer notes their size but does not fail them for it.
 In an interactive session the owner may approve these explicitly; then flag the PR for `security-reviewer`.
 
 **Never:**

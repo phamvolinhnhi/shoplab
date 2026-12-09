@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1, "baseBranch": "main",
+  "docs": ["AGENTS.md", "docs/architecture.md"],
+  "limits": { "maxFiles": 20, "maxLines": 600 },
+  "apps": [
+    { "name": "api", "path": "services/api", "docs": ["services/api/AGENTS.md"],
+      "sources": { "dirs": ["cmd/", "internal/"], "exts": [".go"] },
+      "checks": { "lintFile": ["gofmt", "-l", "{file}"], "lint": ["go", "vet", "./..."], "test": ["go", "test", "./..."] } },
+    { "name": "worker", "path": "services/worker",
+      "sources": { "dirs": ["worker/"], "exts": [".py"] },
+      "checks": { "lintFile": ["ruff", "check", "{file}"], "typecheck": ["mypy", "worker"], "test": ["pytest", "-q"] } },
+    { "name": "web", "path": "web", "docs": ["web/AGENTS.md"],
+      "sources": { "dirs": ["src/"], "exts": [".ts", ".tsx"] },
+      "checks": { "lint": ["npm", "run", "lint"], "typecheck": ["npm", "run", "typecheck"], "test": ["npm", "test"] } }
+  ],
+  "fullCheck": [["make", "lint"], ["make", "test"]],
+  "protectedPaths": [".github/workflows", "governance/", ".claude/settings.json", ".claude/project.config.json",
+                     ".claude/agent-kit/", "services/api/migrations/", ".env"],
+  "reviews": [
+    { "skill": "dispatch-review", "verdict": "DISPATCH", "paths": ["services/api/internal/dispatch/", "services/worker/worker/routes/"] },
+    { "skill": "ui-review", "paths": ["web/src/"] }
+  ],
+  "securityPaths": ["services/api/internal/auth/"]
+}

@@ -12,8 +12,8 @@ in `backlog/backlog.md`. Then read `AGENTS.md`, `governance/scope-charter.md`, t
 
 Check scope first. Output `ESCALATE: <trigger> – <question>` and stop when the issue is outside
 `governance/scope-charter.md` (auth, roles/JWT, rate limiting, payments, destructive migration, new
-dependency, major bump, CI/governance), has no testable acceptance criteria, or would exceed 15 files /
-500 lines and cannot be split. Write the options as testable criteria so the Owner can pick one.
+dependency, major bump, CI/governance), has no testable acceptance criteria, or would exceed the
+diff-size limit in `AGENTS.md` and cannot be split. Write the options as testable criteria so the Owner can pick one.
 
 Output:
 1. **Goal**: one sentence.

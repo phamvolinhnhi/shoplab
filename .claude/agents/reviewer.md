@@ -10,8 +10,11 @@ You are the final reviewer. Do not edit files; use Bash only to read (`git diff`
 Review the diff (`git diff master...HEAD`, or `gh pr diff <N>` on a PR) against the plan, `AGENTS.md`
 and the app rules: correctness, API/web contract consistency (`client.ts` and Swagger updated with
 the API), test quality (each acceptance criterion has a test; a bug fix has a test that failed before),
-scope creep, readability, Definition of Done (no `console.log`, secrets, unrelated changes, ≤15 files / 500 lines
-not counting `.ai/runs/`).
+scope creep, readability, Definition of Done (no `console.log`, secrets, unrelated changes, and the
+diff-size limit as `AGENTS.md` defines it: numbers from `.claude/project.config.json` `limits`, what is not
+counted, and which PRs it binds. Over the limit on a bound PR (any file under `apps/` changed, or a
+`claude/issue-*` branch) → `[major]`; on any other PR → a note only. The branch name never exempts a PR
+that changes `apps/`).
 - Issue worked by subagents (`.ai/runs/README.md`):
   - In-run review (no PR yet): the handoffs are on disk and not committed, so `git diff` does not show
     them. Read `.ai/runs/<N>/` directly; planner and tester files (coders as planned, security-reviewer

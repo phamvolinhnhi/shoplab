@@ -35,6 +35,7 @@ export const PROTECTED = [
   '.github/workflows',
   'governance/',
   '.claude/settings.json',
+  '.claude/project.config.json',
   'evidence/kpi/',
   'apps/api/src/database/migrations/',
   '.env',

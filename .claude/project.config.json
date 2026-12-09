@@ -1,0 +1,42 @@
+{
+  "$schema": "./agent-kit/project.config.schema.json",
+  "schemaVersion": 1,
+  "baseBranch": "master",
+  "docs": ["AGENTS.md", "governance/scope-charter.md"],
+  "limits": { "maxFiles": 15, "maxLines": 500 },
+
+  "apps": [
+    {
+      "name": "api", "path": "apps/api", "docs": ["apps/api/AGENTS.md"],
+      "sources": { "dirs": ["src/", "test/"], "exts": [".ts"] },
+      "checks": {
+        "lintFile":  ["node_modules/.bin/eslint", "--no-warn-ignored", "{file}"],
+        "lint":      ["pnpm", "--filter", "api", "lint"],
+        "typecheck": ["pnpm", "--filter", "api", "typecheck"],
+        "test":      ["pnpm", "--filter", "api", "test"]
+      }
+    },
+    {
+      "name": "web", "path": "apps/web", "docs": ["apps/web/AGENTS.md"],
+      "sources": { "dirs": ["src/", "e2e/"], "exts": [".ts", ".tsx"] },
+      "checks": {
+        "lintFile":  ["node_modules/.bin/eslint", "--no-warn-ignored", "{file}"],
+        "lint":      ["pnpm", "--filter", "web", "lint"],
+        "typecheck": ["pnpm", "--filter", "web", "typecheck"],
+        "test":      ["pnpm", "--filter", "web", "test"]
+      }
+    }
+  ],
+  "fullCheck": [["pnpm", "lint"], ["pnpm", "typecheck"], ["pnpm", "test"]],
+
+  "protectedPaths": [".github/workflows", "governance/", ".claude/settings.json",
+                     ".claude/project.config.json", "evidence/kpi/",
+                     "apps/api/src/database/migrations/", ".env"],
+
+  "reviews": [
+    { "skill": "checkout-review", "verdict": "CHECKOUT",
+      "paths": ["apps/api/src/cart/", "apps/api/src/orders/", "apps/web/src/pages/CartPage", "apps/web/src/pages/OrdersPage"] },
+    { "skill": "web-design-guidelines", "paths": ["apps/web/src/"] }
+  ],
+  "securityPaths": ["apps/api/src/auth/", "apps/api/src/database/migrations/"]
+}
