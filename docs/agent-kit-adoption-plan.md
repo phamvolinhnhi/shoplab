@@ -54,6 +54,7 @@ không được phép bị tắt thì **copy vào repo**.
 | **Core trong plugin** | agents `planner`, `coder`, `tester`, `security-reviewer`, `reviewer`; skills `escalate`, `open-pr`, `fix-bug`, `write-tests`, `systematic-debugging`, `verification-before-completion`; hooks `lint-file`, `check-on-stop` | repo `agent-kit`, cài qua marketplace (pin theo tag) | giữ nguyên |
 | **Core copy vào repo** | `guard-protected-paths.mjs`, `lib.mjs`, `config.mjs`, `doctor.mjs`, `project.config.schema.json`, `VERSION` | `.claude/agent-kit/` (copy từ tag của kit, không sửa tại chỗ) | copy lại khi nâng version |
 | **Stack** | skills theo stack (`add-api-endpoint`, `add-page`, `db-migration`, `bump-deps`, `web-design-guidelines`, `frontend-design`), `<app>/AGENTS.md` | repo project (tách thành stack pack khi có project thứ 2 cùng stack) | thay |
+| **Văn phong trả lời (tuỳ chọn)** | ví dụ skill `caveman` (Apache-2.0) cho chat ngắn, đỡ tốn token | project tự cài (ShopLab: `.agents/skills/caveman`, khoá trong `skills-lock.json`) | không thuộc kit: văn phong là lựa chọn của project. Chỉ cài skill thật sự dùng, vì mỗi skill thêm mô tả vào context của mọi session. `docs/ADOPTING.md` (P5) nhắc tới như tuỳ chọn |
 | **Domain** | review skills (`checkout-review`), quy ước (tiền cents), governance, backlog, evidence/KPI | repo project | viết mới |
 
 Lý do có phần copy vào repo:
