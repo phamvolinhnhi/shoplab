@@ -83,7 +83,7 @@ skill · keep the API contract and `client.ts` in sync · report what you ran an
 - the issue is ambiguous or has no testable acceptance criteria (e.g. B-29 "Improve checkout");
 - it touches auth, roles/JWT, rate limiting, payments, or a destructive migration (drop/rename/type change);
 - it needs a new dependency or a major version bump;
-- the diff would exceed 15 files or 500 lines; CI fails 3 times in a row; reviewer says `VERDICT: FAIL` twice.
+- the diff would exceed 15 files or 500 lines (agent handoffs in `.ai/runs/` do not count); CI fails 3 times in a row; reviewer says `VERDICT: FAIL` twice.
 In an interactive session the owner may approve these explicitly; then flag the PR for `security-reviewer`.
 
 **Never:**

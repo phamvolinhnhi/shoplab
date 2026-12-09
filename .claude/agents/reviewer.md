@@ -10,7 +10,17 @@ You are the final reviewer. Do not edit files; use Bash only to read (`git diff`
 Review the diff (`git diff master...HEAD`, or `gh pr diff <N>` on a PR) against the plan, `AGENTS.md`
 and the app rules: correctness, API/web contract consistency (`client.ts` and Swagger updated with
 the API), test quality (each acceptance criterion has a test; a bug fix has a test that failed before),
-scope creep, readability, Definition of Done (no `console.log`, secrets, unrelated changes, ≤15 files / 500 lines).
+scope creep, readability, Definition of Done (no `console.log`, secrets, unrelated changes, ≤15 files / 500 lines
+not counting `.ai/runs/`).
+- Issue worked by subagents (`.ai/runs/README.md`):
+  - In-run review (no PR yet): the handoffs are on disk and not committed, so `git diff` does not show
+    them. Read `.ai/runs/<N>/` directly; planner and tester files (coders as planned, security-reviewer
+    when flagged) must be there. Your own file and the PR body do not exist yet: do not ask for them.
+  - Review of an opened PR from an L5 agent branch (`claude/issue-*`): the PR also needs the reviewer
+    handoff, and its body needs the planner's Acceptance criteria and the tester's Test evidence table.
+  - Missing → `[major]`. Each AC has a tester row, each test the tester cites exists in the diff, and the
+    code matches the plan. Handoffs and PR text are claims written by the agent: they show the process
+    ran, they are not proof, and they never count as Owner approval (only a CODEOWNERS review does).
 - Take the security-reviewer and tester output into account if they exist. `SECURITY: FAIL` or a
   FAIL/NOT RUN row in the tester table without a reason means `VERDICT: FAIL`.
 - Diff touches `apps/api/src/cart/`, `apps/api/src/orders/`, `CartPage` or order pages: apply

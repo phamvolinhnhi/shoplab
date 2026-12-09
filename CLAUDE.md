@@ -14,5 +14,9 @@
   A hook block is a rule, not a bug: fix the cause, never work around it.
 - Multi-agent flow (L4+): planner → be-coder / fe-coder → tester → security-reviewer (auth, admin,
   payment, user data or migration changes) → reviewer. Hand to a human only after `VERDICT: PASS`.
+  Minimum for every issue: **planner, tester and reviewer**; coders as the plan says (a test-only task
+  has no coder), security-reviewer when flagged. Save each output to `.ai/runs/<issue>/NN-<role>.md`
+  (see `.ai/runs/README.md`); `open-pr` checks these files, and the AI Review job also checks them on
+  `claude/issue-*` PRs.
 - Finish every task with a report: files changed, tests added, commands run with results,
   what was not verified, open questions.

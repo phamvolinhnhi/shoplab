@@ -51,7 +51,6 @@ jobs:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           label_trigger: ai-ready
           track_progress: true # live checklist comment on the issue = audit trail
-          show_full_output: true
           prompt: |
             You are ShopLab's digital engineer. Handle issue #${{ github.event.issue.number }}.
             Follow AGENTS.md, CLAUDE.md, governance/scope-charter.md and governance/escalation-and-approval.md.
@@ -59,14 +58,19 @@ jobs:
             0. If the issue is out of scope or ambiguous, or the planner outputs ESCALATE: follow
                .claude/skills/escalate/SKILL.md (comment with trigger, facts, decision needed and options;
                add label `needs-human`; open no PR) and stop.
-            1. Orchestrate: planner -> be-coder and/or fe-coder -> tester -> security-reviewer (if flagged) -> reviewer.
+            1. Orchestrate with subagents (Task tool) and do not do a role's work yourself. Minimum for every
+               issue: planner, tester and reviewer; be-coder and/or fe-coder as the plan says (a test-only task
+               has no coder); security-reviewer when the planner flags it. Run them one after another in the
+               foreground and wait for each result. Save each output verbatim to `.ai/runs/<issue>/NN-<role>.md`
+               (see .ai/runs/README.md) and commit that folder with the PR.
                DATABASE_URL already points to a migrated test database for e2e tests. This job cannot run
                UI e2e (Playwright): it runs as the required `ui-e2e` check on the PR, so list it under
                "Not verified" instead of treating it as a missing precondition.
             2. Only if the reviewer says VERDICT: PASS: follow .claude/skills/open-pr/SKILL.md on the branch this
                workflow created. PR title "AI: <issue title>", body with "Closes #N", labels `level:L5`
                (+ `needs-human-review` if there is a migration), every template section filled, including the
-               KPI table (agent turns, CI attempts, escalations).
+               KPI table (agent turns, CI attempts, escalations) and the Acceptance criteria and Test evidence
+               sections that open-pr requires.
             3. Never merge. End with a short report comment on the issue (what, tests, risks).
           claude_args: >-
             --max-turns 60

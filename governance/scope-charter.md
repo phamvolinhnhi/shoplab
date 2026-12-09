@@ -17,6 +17,9 @@ Agent xử lý end-to-end các task lặp lại, rủi ro thấp của ShopLab (
 | chore | bump dependency minor/patch | CI phải xanh |
 | migration nhỏ (thêm bảng/cột) | category, wishlist | **bắt buộc** label `needs-human-review` |
 
+Ghi chú: file handoff của agent trong `.ai/runs/<issue>/` (xem `.ai/runs/README.md`) được commit cùng PR
+với mọi loại task (kể cả `test`) và **không tính** vào giới hạn 15 file / 500 dòng.
+
 ## Ngoài phạm vi (agent phải escalate `needs-human`)
 - Auth, roles, JWT, rate limiting, payment, xóa hoặc đổi kiểu cột (destructive migration)
 - CI/CD, governance, chọn thư viện mới, nâng major version
@@ -42,7 +45,7 @@ chi phí mỗi task được **quy đổi theo giá API**:
   phí ước tính theo giá API). Một task = run `AI Agent` + các run `AI Review` trên PR của nó.
 - **Ghi:** cộng các run của task, điền vào cột `cost_usd` trong `evidence/kpi/kpi-log.csv`.
 - **Ngưỡng:** trung bình < $2/task. Vượt ngưỡng 2 tuần liên tiếp → giảm `--max-turns` hoặc chia nhỏ task.
-- **Chặn cứng (đã cấu hình):** `--max-turns 60` và `timeout-minutes: 45` cho agent, `--max-turns 12`
+- **Chặn cứng (đã cấu hình):** `--max-turns 60` và `timeout-minutes: 45` cho agent, `--max-turns 25`
   cho AI Review. Chạm giới hạn → escalate theo `escalation-and-approval.md` mục 7.
 - **Giới hạn của gói:** AI Review và agent dùng chung hạn mức với việc dùng Claude hằng ngày của
   Owner. Run fail vì rate limit được ghi là exception, không tính là lỗi của agent.

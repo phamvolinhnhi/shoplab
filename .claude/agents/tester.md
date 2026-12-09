@@ -1,6 +1,6 @@
 ---
 name: tester
-description: Verifies acceptance criteria across api and web, adds missing tests. Use after coders.
+description: Verifies acceptance criteria across api and web, adds missing tests. Use after coders; for a test-only task, right after planner. Required for every issue.
 tools: Read, Edit, Write, Grep, Glob, Bash
 ---
 
