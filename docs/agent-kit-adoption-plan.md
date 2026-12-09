@@ -1,7 +1,7 @@
 # Plan: tách config agent thành bộ dùng lại được (agent-kit) · v3.1
 
 **Trạng thái:** P0 xong, Owner đã duyệt "plugin + guard ở lại project" và repo `agent-kit` **public** (09/12/2026,
-[agent-kit-decision.md](agent-kit-decision.md)); P1a-1 xong (schema rút gọn, mục 4); P1a-2 trở đi chưa bắt đầu
+[agent-kit-decision.md](agent-kit-decision.md)); P1a-1 và P1a-2 xong (schema rút gọn, mục 4; `doctor` kiểm tra nội dung repo, mục 6); P1a-3 trở đi chưa bắt đầu
 **Cập nhật:** 09/12/2026 · **Branch gốc:** `master` · Lịch sử thay đổi: mục 11
 
 ## 1. Mục tiêu và tiêu chí hoàn thành
@@ -25,7 +25,7 @@ Mục tiêu: đổi sang project khác (stack, domain, số app khác) mà **kh�
   vẫn nên tách phase lớn để dễ review.
 
 Giả định v1 của kit: Git + GitHub + `gh`; trên máy chạy agent và CI có Node ≥ 20 (hooks và doctor viết bằng
-Node, không dùng npm package). GitLab hay hooks viết bằng ngôn ngữ khác thì làm sau, khi có project thật cần.
+Node, không dùng npm package). Chưa hỗ trợ Windows (doctor không tìm lệnh theo `PATHEXT`). GitLab hay hooks viết bằng ngôn ngữ khác thì làm sau, khi có project thật cần.
 
 ## 2. Nguyên tắc thiết kế
 
@@ -185,19 +185,22 @@ project và trong CI. Mỗi lỗi in ra **file, chỗ sai, cách sửa**.
 | Kiểm tra | Mức |
 |---|---|
 | Config đúng schema, `schemaVersion` được hỗ trợ | error |
-| `apps[].path`, `docs`, `apps[].docs`, `securityPaths` tồn tại | error |
-| Executable của `checks` tìm thấy được (có thể chưa có trước khi cài dependency) | warning |
-| Skill trong `reviews[].skill` có trong `.claude/skills/`; không trùng tên với skill core (danh sách tên skill core nằm trong `VERSION`) | error |
+| `VERSION` đọc được (`version: X.Y.Z`, `coreSkills`; `0.1.0` = chưa phát hành) | error (P1a-2) |
+| `apps[].path`, `docs`, `apps[].docs`, `securityPaths` tồn tại | error (P1a-2) |
+| Executable của `checks` và `fullCheck` tìm thấy được, chỉ tìm không chạy (có thể chưa có trước khi cài dependency) | warning (P1a-2) |
+| Skill trong `reviews[].skill` có trong `.claude/skills/` và không phải skill core (danh sách tên skill core nằm trong `VERSION`) | error (P1a-2) |
+| Không thư mục nào trong `.claude/skills/` trùng tên skill core (bản project sẽ che bản plugin, P0-Q5) | error, **từ P5**, chỉ khi plugin đã bật; trước P5 các skill core đang nằm trong project |
 | `deny` phủ hết `protectedPaths` (`Edit(...)`; thêm `Read(...)` cho `.env*`); có `Bash(claude plugin:*)` | error |
 | Hook guard được đăng ký trong `settings.json` và trỏ tới `.claude/agent-kit/` | error |
 | `allow` và `--allowedTools` trong workflow chứa hết lệnh trong `checks` (trừ `lintFile`) và `fullCheck` | warning, chỉ báo phần **thiếu**, không báo phần thừa (quyền bổ sung là của Owner) |
 | CODEOWNERS phủ hết `protectedPaths` (hiểu được dòng `*`) | warning |
 | Còn placeholder trong config | error (P1a-1 đã có trong validator) |
 | Còn placeholder trong `AGENTS.md`, governance, workflows | error, **từ P4**: các file này đang có chữ hợp lệ dạng `<script>`, nên P4 phải định nghĩa token riêng, ví dụ `<TODO: ...>` |
-| `AGENTS.md` có `## Core rules (agent-kit vX.Y)` và `## Project`; X.Y khớp `VERSION` | warning |
-| File trong `.claude/agent-kit/` khớp checksum ghi trong `VERSION` (không bị sửa tại chỗ) | error |
+| `AGENTS.md` có `## Core rules (agent-kit vX.Y)` và `## Project`; X.Y khớp `VERSION` | warning, **từ P4** (P4 mới viết hai heading này) |
+| File trong `.claude/agent-kit/` khớp checksum ghi trong `VERSION` (không bị sửa tại chỗ) | error, **từ P5**: repo kit sinh checksum lúc phát hành; không có lệnh ghi checksum trong project, vì agent chạy được lệnh đó thì checksum mất tác dụng |
 
-`project.config.schema.json` (P1a-2) phải theo đúng schema rút gọn, kể cả rule `sources` bắt buộc khi có `lintFile`/`typecheck`.
+`project.config.schema.json` (P1a-2, draft-07) theo đúng schema rút gọn, kể cả rule `sources` bắt buộc khi có `lintFile`/`typecheck`;
+schema chỉ để editor gợi ý, `config.mjs` mới là chuẩn, và test so key, pattern của hai bên để không lệch.
 
 Việc kiểm tra core không chứa tên riêng của project **không** nằm trong `doctor` (core trong plugin không có
 trong repo). Việc đó do `kit-neutral.test.mjs` làm trong CI của kit.
@@ -219,8 +222,9 @@ subagent không tự nhận `AGENTS.md` (Q6).
 Tách thành 3 PR vì toàn bộ P1a vượt 500 dòng (handoff: `.ai/runs/agent-kit-p1a/`):
 - **P1a-1 · ✅ xong 09/12:** `config.mjs` (validator), `.claude/project.config.json` (schema rút gọn), 2 fixture,
   `config.test.mjs`, config vào `PROTECTED`; Owner thêm `deny` cho config và `Edit(**/.env*)`.
-- **P1a-2:** `doctor.mjs` (kiểm tra nội dung repo), `project.config.schema.json`, `VERSION`, `doctor.test.mjs`; thêm `doctor` vào script `test`.
+- **P1a-2 · ✅ xong 09/12:** `doctor.mjs` (kiểm tra nội dung repo), `project.config.schema.json`, `VERSION`, `doctor.test.mjs`; thêm `doctor` vào script `test`.
 - **P1a-3:** `doctor` so config với `deny`, `allow`/`--allowedTools`, CODEOWNERS; `--print settings|allowed-tools|codeowners`.
+  Thêm: chạy `doctor.mjs` qua symlink hiện không làm gì và exit 0 (so `argv[1]` chưa qua `realpath`), sửa kèm test (review P1a-2).
 
 `deny` cho `.claude/agent-kit/**` để tới cuối P1b (D3), vì nếu thêm sớm thì các PR sau không tạo được file trong thư mục đó.
 **Done:** `pnpm test` pass; `doctor` trên ShopLab không có error; mỗi kiểm tra đã làm ở mục 6 có một fixture sai
@@ -339,7 +343,7 @@ Mỗi lần phải sửa core là một bug của kit: sửa trong `agent-kit` r
 |---|---|---|---|
 | P0 | – | – | duyệt quyết định |
 | P1a-1 ✅ | `chore/agent-kit-config-doctor` | P0 | `deny` cho config và `.env*` (đã làm) |
-| P1a-2, P1a-3 | `chore/agent-kit-doctor`, `chore/agent-kit-doctor-sync` | P1a-1 | — |
+| P1a-2 ✅, P1a-3 | `chore/agent-kit-doctor`, `chore/agent-kit-doctor-sync` | P1a-1 | — |
 | P1b | `chore/agent-kit-hooks-config` | P1a-1 | đường dẫn hook trong `settings.json`; `deny` và `protectedPaths` cho `.claude/agent-kit/` |
 | P2 | `chore/agent-kit-generic-agents` | P1a | `ai-agent.yml` dòng 62 |
 | P3 | `chore/agent-kit-generic-skills` (a/b) | P1a | ID trigger trong governance |

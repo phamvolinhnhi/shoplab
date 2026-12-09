@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { SUPPORTED_SCHEMA_VERSIONS, loadConfig, validateConfig } from './config.mjs';
+import { KEYS, PATTERNS, SUPPORTED_SCHEMA_VERSIONS, loadConfig, validateConfig } from './config.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(here, '../..');
@@ -199,4 +199,74 @@ test('config.mjs imports only node: built-ins and holds no project-specific name
   for (const [, s] of specifiers) assert.match(s, /^node:/);
   assert.doesNotMatch(src, /\b(?:import|require)\s*\(/);
   assert.doesNotMatch(src, /shoplab|pnpm|apps\//i);
+});
+
+// AC10: project.config.schema.json must accept and reject what config.mjs does. There is no validator
+// dependency, so these tests compare the schema's structure with the KEYS and PATTERNS config.mjs uses.
+const schemaPath = path.join(here, 'project.config.schema.json');
+const schema = JSON.parse(fs.readFileSync(schemaPath, 'utf8'));
+const deref = (node) => {
+  if (!node.$ref) return node;
+  const m = /^#\/definitions\/([\w-]+)$/.exec(node.$ref);
+  assert.ok(m && schema.definitions[m[1]], `unresolved $ref ${node.$ref}`);
+  return schema.definitions[m[1]];
+};
+const schemaLevels = {
+  top: schema,
+  limits: schema.properties.limits,
+  app: deref(schema.properties.apps.items),
+  sources: deref(schema.properties.apps.items).properties.sources,
+  checks: deref(schema.properties.apps.items).properties.checks,
+  review: schema.properties.reviews.items,
+};
+const sorted = (a) => [...a].sort();
+
+test('the schema is draft-07 and sits where the ShopLab config $schema points (AC10)', () => {
+  assert.equal(schema.$schema, 'http://json-schema.org/draft-07/schema#');
+  const config = JSON.parse(fs.readFileSync(path.join(repoRoot, '.claude/project.config.json'), 'utf8'));
+  assert.equal(path.resolve(repoRoot, '.claude', config.$schema), schemaPath);
+});
+
+test('the schema keys, required lists and additionalProperties match KEYS at all 6 levels (AC10)', () => {
+  assert.deepEqual(Object.keys(schemaLevels).sort(), Object.keys(KEYS).sort());
+  for (const [level, node] of Object.entries(schemaLevels)) {
+    const { required, optional } = KEYS[level];
+    assert.deepEqual(sorted(Object.keys(node.properties)), sorted([...required, ...optional]), level);
+    // config.mjs checks schemaVersion on its own for its message, so KEYS lists it as optional.
+    const want = level === 'top' ? [...required, 'schemaVersion'] : required;
+    assert.deepEqual(sorted(node.required ?? []), sorted(want), level);
+    assert.equal(node.additionalProperties, false, level);
+  }
+});
+
+test('the schema schemaVersion enum and name/verdict patterns match config.mjs (AC10)', () => {
+  assert.deepEqual(schema.properties.schemaVersion.enum, SUPPORTED_SCHEMA_VERSIONS);
+  assert.equal(schemaLevels.app.properties.name.pattern, PATTERNS.name.source);
+  assert.equal(schemaLevels.review.properties.verdict.pattern, PATTERNS.verdict.source);
+});
+
+test('the schema requires sources when checks has lintFile or typecheck (AC10)', () => {
+  const rule = (check) => ({
+    if: { required: ['checks'], properties: { checks: { required: [check] } } },
+    then: { required: ['sources'] },
+  });
+  assert.deepEqual(schemaLevels.app.allOf, [rule('lintFile'), rule('typecheck')]);
+});
+
+test('the schema path and extension patterns accept and reject what config.mjs does (AC10)', () => {
+  const { repoPath, appPath } = schema.definitions;
+  const schemaAccepts = (def, v) => new RegExp(def.pattern, 'u').test(v) && !(def.not && v === def.not.const);
+  const values = ['src/', '.env', 'a..b/c', 'apps/web/src/pages/CartPage', '/abs', 'C:/x', 'a\\b', '../x',
+    'a/../b', 'a/..', '..', 'src/*.ts', 'a?', '[x', '', '.'];
+  for (const v of values) {
+    const docOk = mutate(python, (c) => { c.docs[0] = v; }).length === 0;
+    const appOk = mutate(python, (c) => { c.apps[0].path = v; }).length === 0;
+    assert.equal(schemaAccepts(repoPath, v), docOk, `repoPath ${JSON.stringify(v)}`);
+    assert.equal(schemaAccepts(appPath, v), appOk, `appPath ${JSON.stringify(v)}`);
+  }
+  const extPattern = new RegExp(schemaLevels.sources.properties.exts.items.pattern, 'u');
+  for (const ext of ['.py', '.d.ts', 'py', '.']) {
+    const ok = mutate(python, (c) => { c.apps[0].sources.exts = [ext]; }).length === 0;
+    assert.equal(extPattern.test(ext), ok, `ext ${ext}`);
+  }
 });

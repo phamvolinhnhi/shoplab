@@ -10,11 +10,22 @@ export const SUPPORTED_SCHEMA_VERSIONS = [1];
 const NAME = /^[a-z0-9][a-z0-9-]*$/;
 const PLACEHOLDER = /<[^<>\s][^<>]*>/;
 const VERDICT = /^[A-Z][A-Z_]*$/;
-const CHECK_KEYS = ['lintFile', 'lint', 'typecheck', 'test'];
 const FILE_WORD = '{file}';
-const TOP_REQUIRED = ['baseBranch', 'docs', 'limits', 'apps', 'fullCheck', 'protectedPaths'];
-// schemaVersion is required too, but it is checked on its own so its error names the supported versions.
-const TOP_OPTIONAL = ['schemaVersion', '$schema', 'reviews', 'securityPaths'];
+// Exported so the tests can keep project.config.schema.json in step with what this file accepts.
+export const PATTERNS = { name: NAME, verdict: VERDICT };
+export const KEYS = {
+  // schemaVersion is required too, but it is checked on its own so its error names the supported versions.
+  top: {
+    required: ['baseBranch', 'docs', 'limits', 'apps', 'fullCheck', 'protectedPaths'],
+    optional: ['schemaVersion', '$schema', 'reviews', 'securityPaths'],
+  },
+  limits: { required: ['maxFiles', 'maxLines'], optional: [] },
+  app: { required: ['name', 'path'], optional: ['docs', 'sources', 'checks'] },
+  sources: { required: ['dirs', 'exts'], optional: [] },
+  checks: { required: [], optional: ['lintFile', 'lint', 'typecheck', 'test'] },
+  review: { required: ['skill', 'paths'], optional: ['verdict'] },
+};
+const CHECK_KEYS = KEYS.checks.optional;
 
 const isObject = (v) => typeof v === 'object' && v !== null && !Array.isArray(v);
 const at = (base, key) => (typeof key === 'number' ? `${base}[${key}]` : base ? `${base}.${key}` : key);
@@ -35,7 +46,7 @@ export function validateConfig(value) {
   const errors = [];
   const err = (p, problem, fix) => errors.push(`${p || '$'}: ${problem}. Fix: ${fix}`);
 
-  const checkKeys = (obj, p, required, optional = []) => {
+  const checkKeys = (obj, p, { required, optional }) => {
     if (!isObject(obj)) {
       err(p, 'must be an object', 'write it as { ... }');
       return false;
@@ -87,7 +98,7 @@ export function validateConfig(value) {
     v.forEach((item, i) => each(item, at(p, i)));
   };
 
-  if (!checkKeys(value, '', TOP_REQUIRED, TOP_OPTIONAL)) return errors;
+  if (!checkKeys(value, '', KEYS.top)) return errors;
   const c = value;
   const has = (obj, k) => isObject(obj) && k in obj;
 
@@ -98,13 +109,13 @@ export function validateConfig(value) {
   if (has(c, '$schema')) str(c.$schema, '$schema');
   if (has(c, 'baseBranch')) str(c.baseBranch, 'baseBranch');
   if (has(c, 'docs')) paths(c.docs, 'docs', true);
-  if (has(c, 'limits') && checkKeys(c.limits, 'limits', ['maxFiles', 'maxLines'])) {
-    for (const k of ['maxFiles', 'maxLines']) if (k in c.limits) posInt(c.limits[k], at('limits', k));
+  if (has(c, 'limits') && checkKeys(c.limits, 'limits', KEYS.limits)) {
+    for (const k of KEYS.limits.required) if (k in c.limits) posInt(c.limits[k], at('limits', k));
   }
 
   const appNames = new Set();
   if (has(c, 'apps')) array(c.apps, 'apps', (app, p) => {
-    if (!checkKeys(app, p, ['name', 'path'], ['docs', 'sources', 'checks'])) return;
+    if (!checkKeys(app, p, KEYS.app)) return;
     if ('name' in app && str(app.name, at(p, 'name'))) {
       match(NAME, 'use lowercase letters, digits and "-"')(app.name, at(p, 'name'));
       if (appNames.has(app.name)) err(at(p, 'name'), `"${app.name}" is used by another app`, 'give each app a unique name');
@@ -113,12 +124,12 @@ export function validateConfig(value) {
     if ('path' in app) repoPath(app.path, at(p, 'path'), true);
     if ('docs' in app) paths(app.docs, at(p, 'docs'));
     const sp = at(p, 'sources');
-    if ('sources' in app && checkKeys(app.sources, sp, ['dirs', 'exts'])) {
+    if ('sources' in app && checkKeys(app.sources, sp, KEYS.sources)) {
       if ('dirs' in app.sources) paths(app.sources.dirs, at(sp, 'dirs'));
       if ('exts' in app.sources) exts(app.sources.exts, at(sp, 'exts'));
     }
     const cp = at(p, 'checks');
-    if ('checks' in app && checkKeys(app.checks, cp, [], CHECK_KEYS)) {
+    if ('checks' in app && checkKeys(app.checks, cp, KEYS.checks)) {
       for (const k of CHECK_KEYS) {
         if (!(k in app.checks) || !checkCommand(app.checks[k], at(cp, k))) continue;
         if (k !== 'lintFile') noFileWord(app.checks[k], at(cp, k));
@@ -139,7 +150,7 @@ export function validateConfig(value) {
   if (has(c, 'protectedPaths')) paths(c.protectedPaths, 'protectedPaths', true);
 
   if (has(c, 'reviews')) array(c.reviews, 'reviews', (r, p) => {
-    if (!checkKeys(r, p, ['skill', 'paths'], ['verdict'])) return;
+    if (!checkKeys(r, p, KEYS.review)) return;
     if ('skill' in r) str(r.skill, at(p, 'skill'));
     if ('verdict' in r && str(r.verdict, at(p, 'verdict'))) match(VERDICT, 'use upper case such as "CHECKOUT"')(r.verdict, at(p, 'verdict'));
     if ('paths' in r) paths(r.paths, at(p, 'paths'), true);
