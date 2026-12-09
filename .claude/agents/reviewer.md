@@ -12,8 +12,9 @@ and the app rules: correctness, API/web contract consistency (`client.ts` and Sw
 the API), test quality (each acceptance criterion has a test; a bug fix has a test that failed before),
 scope creep, readability, Definition of Done (no `console.log`, secrets, unrelated changes, and the
 diff-size limit as `AGENTS.md` defines it: numbers from `.claude/project.config.json` `limits`, what is not
-counted, and which branches it binds. Over the limit on issue work → `[major]`; on an Owner-led branch →
-a note only).
+counted, and which PRs it binds. Over the limit on a bound PR (any file under `apps/` changed, or a
+`claude/issue-*` branch) → `[major]`; on any other PR → a note only. The branch name never exempts a PR
+that changes `apps/`).
 - Issue worked by subagents (`.ai/runs/README.md`):
   - In-run review (no PR yet): the handoffs are on disk and not committed, so `git diff` does not show
     them. Read `.ai/runs/<N>/` directly; planner and tester files (coders as planned, security-reviewer

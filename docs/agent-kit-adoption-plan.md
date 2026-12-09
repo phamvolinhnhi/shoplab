@@ -19,9 +19,10 @@ Mục tiêu: đổi sang project khác (stack, domain, số app khác) mà **kh�
 - **AC4** ShopLab chạy bằng kit mà không đổi hành vi: `pnpm lint/typecheck/test` pass; một issue L5 thật
   chạy hết flow, có đủ handoff trong `.ai/runs/<N>/` và `VERDICT`.
 - **AC5** Pilot trên project thứ 2 khác domain: 0 thay đổi trong core.
-- **AC6** Mỗi PR theo đúng giới hạn diff trong `AGENTS.md`: PR làm theo issue nằm trong `limits` của
-  `.claude/project.config.json` (không tính `.ai/runs/` và Markdown trong `docs/`). PR của kit do Owner dẫn
-  dắt không bị chặn, reviewer chỉ ghi chú cỡ diff; vẫn nên tách phase lớn để dễ review.
+- **AC6** Mỗi PR theo đúng giới hạn diff trong `AGENTS.md`: PR có sửa file trong `apps/` hoặc từ nhánh
+  `claude/issue-*` phải nằm trong `limits` của `.claude/project.config.json` (không tính `.ai/runs/` và
+  Markdown trong `docs/`). PR của kit không đụng `apps/` thì không bị chặn, reviewer chỉ ghi chú cỡ diff;
+  vẫn nên tách phase lớn để dễ review.
 
 Giả định v1 của kit: Git + GitHub + `gh`; trên máy chạy agent và CI có Node ≥ 20 (hooks và doctor viết bằng
 Node, không dùng npm package). GitLab hay hooks viết bằng ngôn ngữ khác thì làm sau, khi có project thật cần.

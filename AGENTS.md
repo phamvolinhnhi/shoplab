@@ -87,9 +87,9 @@ skill · keep the API contract and `client.ts` in sync · report what you ran an
 
 **Diff-size limit:** at most `limits.maxFiles` files and `limits.maxLines` lines, from
 `.claude/project.config.json` (the only place the numbers live). Not counted: handoffs in `.ai/runs/`
-and Markdown under `docs/`. It applies to issue work: branches `claude/issue-*` or `<type>/B-xx-…`.
-Owner-led PRs on other branches (agent tooling, plans) are not bound by it; the reviewer notes their
-size but does not fail them for it.
+and Markdown under `docs/`. It binds every PR that changes any file under `apps/`, and every PR from an
+L5 branch `claude/issue-*`, whatever its branch name or label. Other PRs (agent tooling, plans, docs)
+are not bound: the reviewer notes their size but does not fail them for it.
 In an interactive session the owner may approve these explicitly; then flag the PR for `security-reviewer`.
 
 **Never:**
