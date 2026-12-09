@@ -9,7 +9,7 @@ Agent xử lý end-to-end các task lặp lại, rủi ro thấp của ShopLab (
 ## Trong phạm vi (agent được tự nhận khi có label `ai-ready`)
 | Loại | Ví dụ | Giới hạn |
 |---|---|---|
-| bug | validation sai, status code sai, lỗi UI state | ≤ 15 file, ≤ 500 dòng diff |
+| bug | validation sai, status code sai, lỗi UI state | giới hạn diff (xem ghi chú) |
 | test | thêm unit/e2e/vitest, tăng coverage | chỉ sửa file test |
 | feature-small | query param, endpoint read-only, trang/component mới theo pattern có sẵn | không đụng auth, payment |
 | ui/a11y | loading state, toast, label, focus | không đổi design system |
@@ -17,8 +17,7 @@ Agent xử lý end-to-end các task lặp lại, rủi ro thấp của ShopLab (
 | chore | bump dependency minor/patch | CI phải xanh |
 | migration nhỏ (thêm bảng/cột) | category, wishlist | **bắt buộc** label `needs-human-review` |
 
-Ghi chú: file handoff của agent trong `.ai/runs/<issue>/` (xem `.ai/runs/README.md`) được commit cùng PR
-với mọi loại task (kể cả `test`) và **không tính** vào giới hạn 15 file / 500 dòng.
+Ghi chú: giới hạn file/dòng (con số ở limits trong .claude/project.config.json) áp cho mọi PR có sửa file trong apps/ và mọi PR từ nhánh claude/issue-*. Handoff trong .ai/runs/<issue>/ được commit cùng PR với mọi loại task (kể cả test); handoff và Markdown trong docs/ không tính vào giới hạn.
 
 ## Ngoài phạm vi (agent phải escalate `needs-human`)
 - Auth, roles, JWT, rate limiting, payment, xóa hoặc đổi kiểu cột (destructive migration)
