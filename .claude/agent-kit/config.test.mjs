@@ -134,6 +134,8 @@ const rejected = [
   ['{file} inside a word in checks.test', (c) => { c.apps[0].checks.test = ['pytest', '--k={file}']; }, 'apps[0].checks.test'],
   ['{file} in fullCheck', (c) => { c.fullCheck[0] = ['ruff', '{file}']; }, 'fullCheck[0]'],
   ['source ext without dot', (c) => { c.apps[0].sources.exts = ['py']; }, 'apps[0].sources.exts[0]'],
+  ['empty source exts', (c) => { c.apps[0].sources.exts = []; }, 'apps[0].sources.exts', /must not be empty/],
+  ['source ext that is only a dot', (c) => { c.apps[0].sources.exts = ['.']; }, 'apps[0].sources.exts[0]'],
   // AC9 sources needed by lintFile / typecheck
   ['no sources with lintFile', (c) => { delete c.apps[0].sources; }, 'apps[0].sources', /is required when checks\.lintFile or checks\.typecheck is set/],
   ['no sources with only typecheck', (c) => { delete c.apps[0].sources; delete c.apps[0].checks.lintFile; }, 'apps[0].sources'],

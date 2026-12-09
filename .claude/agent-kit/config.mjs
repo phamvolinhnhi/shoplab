@@ -63,7 +63,11 @@ export function validateConfig(value) {
     if (problem) err(p, problem, 'use a repo-relative prefix such as "src/" or "docs/README.md"');
   };
   const paths = (v, p, nonEmpty = false) => strArray(v, p, { nonEmpty, each: (s, q) => repoPath(s, q) });
-  const exts = (v, p) => strArray(v, p, { each: (s, q) => { if (!s.startsWith('.')) err(q, `"${s}" must start with "."`, `write ".${s}"`); } });
+  // An empty list or a bare "." matches no file, so the per-file hooks would silently never run.
+  const exts = (v, p) => strArray(v, p, { nonEmpty: true, each: (s, q) => {
+    if (!s.startsWith('.')) err(q, `"${s}" must start with "."`, `write ".${s}"`);
+    else if (s === '.') err(q, 'must name an extension after "."', 'write an extension such as ".py"');
+  } });
   const posInt = (v, p) => { if (!Number.isInteger(v) || v < 1) err(p, 'must be a positive integer', 'write a whole number such as 3'); };
   const checkCommand = (v, p) => {
     if (!Array.isArray(v) || v.length === 0) {
