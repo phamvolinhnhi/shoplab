@@ -20,3 +20,5 @@
   `claude/issue-*` PRs.
 - Finish every task with a report: files changed, tests added, commands run with results,
   what was not verified, open questions.
+- Chat replies use the `caveman` skill (terse style) to save tokens. Code, commit messages,
+  PR bodies, `.ai/runs/` handoffs and docs keep normal full prose.
