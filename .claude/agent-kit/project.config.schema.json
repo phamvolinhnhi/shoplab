@@ -1,0 +1,138 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "agent-kit project config",
+  "description": "Editor hints only: config.mjs is the authority and also rejects <...> placeholders.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "baseBranch", "docs", "limits", "apps", "fullCheck", "protectedPaths"],
+  "properties": {
+    "$schema": { "type": "string", "minLength": 1 },
+    "schemaVersion": { "description": "Version of this config format.", "enum": [1] },
+    "baseBranch": { "type": "string", "minLength": 1, "description": "Branch that PRs target, e.g. \"main\"." },
+    "docs": {
+      "$ref": "#/definitions/repoPaths",
+      "description": "Rule files every agent reads first, e.g. \"AGENTS.md\"."
+    },
+    "limits": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["maxFiles", "maxLines"],
+      "description": "Diff-size limit for one PR.",
+      "properties": {
+        "maxFiles": { "type": "integer", "minimum": 1 },
+        "maxLines": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "apps": { "type": "array", "minItems": 1, "items": { "$ref": "#/definitions/app" } },
+    "fullCheck": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/definitions/command" },
+      "description": "Commands run from the repo root before saying \"done\", e.g. [[\"make\", \"test\"]]."
+    },
+    "protectedPaths": { "$ref": "#/definitions/repoPaths", "description": "Prefixes agents must never edit." },
+    "reviews": {
+      "type": "array",
+      "description": "Review checklists picked by changed path.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["skill", "paths"],
+        "properties": {
+          "skill": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Project skill in .claude/skills/<skill>/SKILL.md."
+          },
+          "verdict": {
+            "type": "string",
+            "pattern": "^[A-Z][A-Z_]*$",
+            "description": "Verdict word, e.g. \"BOOKING\"."
+          },
+          "paths": { "$ref": "#/definitions/repoPaths" }
+        }
+      }
+    },
+    "securityPaths": {
+      "$ref": "#/definitions/repoPaths",
+      "description": "Changes under these prefixes need a security review. Leave the key out if there are none."
+    }
+  },
+  "definitions": {
+    "repoPath": {
+      "type": "string",
+      "pattern": "^(?![/\\\\])(?![A-Za-z]:)(?!(?:.*/)?\\.\\.(?:/|$))[^\\\\*?[]+$",
+      "not": { "const": "." },
+      "description": "Prefix, e.g. \"src/\" or \"docs/README.md\"; no leading \"/\", no \"..\", no backslash, no glob."
+    },
+    "appPath": {
+      "type": "string",
+      "pattern": "^(?![/\\\\])(?![A-Za-z]:)(?!(?:.*/)?\\.\\.(?:/|$))[^\\\\*?[]+$",
+      "description": "App folder relative to the repo root; \".\" for a single-app repo."
+    },
+    "repoPaths": { "type": "array", "minItems": 1, "items": { "$ref": "#/definitions/repoPath" } },
+    "command": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "string", "minLength": 1 },
+      "description": "[cmd, ...args], run without a shell with the app folder as cwd."
+    },
+    "app": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "path"],
+      "properties": {
+        "name": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$" },
+        "path": { "$ref": "#/definitions/appPath" },
+        "docs": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/repoPath" },
+          "description": "Rule files for this app."
+        },
+        "sources": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["dirs", "exts"],
+          "description": "Which files belong to the app, so the hooks know when to lint and typecheck.",
+          "properties": {
+            "dirs": {
+              "type": "array",
+              "items": { "$ref": "#/definitions/repoPath" },
+              "description": "e.g. [\"src/\", \"tests/\"]"
+            },
+            "exts": {
+              "type": "array",
+              "minItems": 1,
+              "items": { "type": "string", "pattern": "^\\..+" },
+              "description": "e.g. [\".py\"]"
+            }
+          }
+        },
+        "checks": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Leave out a check the app does not have.",
+          "properties": {
+            "lintFile": {
+              "allOf": [{ "$ref": "#/definitions/command" }, { "contains": { "const": "{file}" } }],
+              "description": "Lints one file; \"{file}\" is its own element, e.g. [\"ruff\", \"check\", \"{file}\"]."
+            },
+            "lint": { "$ref": "#/definitions/command" },
+            "typecheck": { "$ref": "#/definitions/command" },
+            "test": { "$ref": "#/definitions/command" }
+          }
+        }
+      },
+      "allOf": [
+        {
+          "if": { "required": ["checks"], "properties": { "checks": { "required": ["lintFile"] } } },
+          "then": { "required": ["sources"] }
+        },
+        {
+          "if": { "required": ["checks"], "properties": { "checks": { "required": ["typecheck"] } } },
+          "then": { "required": ["sources"] }
+        }
+      ]
+    }
+  }
+}

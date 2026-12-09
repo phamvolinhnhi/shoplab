@@ -7,7 +7,7 @@
     "build": "pnpm -r build",
     "lint": "pnpm -r lint",
     "typecheck": "pnpm -r typecheck",
-    "test": "pnpm -r test && node --test 'scripts/*.test.mjs' '.claude/hooks/*.test.mjs' '.claude/agent-kit/*.test.mjs'",
+    "test": "pnpm -r test && node --test 'scripts/*.test.mjs' '.claude/hooks/*.test.mjs' '.claude/agent-kit/*.test.mjs' && node .claude/agent-kit/doctor.mjs",
     "test:e2e": "pnpm --filter api test:e2e",
     "db:migrate": "pnpm --filter api db:migrate",
     "db:seed": "pnpm --filter api db:seed",

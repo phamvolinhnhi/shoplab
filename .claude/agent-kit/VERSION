@@ -1,0 +1,3 @@
+# agent-kit files in this folder are copied from a kit release. Do not edit; copy again to upgrade.
+version: 0.1.0
+coreSkills: escalate, open-pr, fix-bug, write-tests, systematic-debugging, verification-before-completion
