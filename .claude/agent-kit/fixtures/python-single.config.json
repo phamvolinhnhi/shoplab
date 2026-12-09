@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1, "baseBranch": "main",
+  "docs": ["AGENTS.md"], "limits": { "maxFiles": 10, "maxLines": 400 },
+  "apps": [{ "name": "app", "path": ".",
+    "sources": { "dirs": ["src/", "tests/"], "exts": [".py"] },
+    "checks": { "lintFile": ["ruff", "check", "{file}"], "typecheck": ["mypy", "src"], "test": ["pytest", "-q"] } }],
+  "fullCheck": [["ruff", "check", "."], ["mypy", "src"], ["pytest", "-q"]],
+  "protectedPaths": [".github/workflows", "governance/", ".claude/settings.json", ".claude/project.config.json",
+                     ".claude/agent-kit/", "migrations/", ".env"],
+  "reviews": [{ "skill": "booking-review", "verdict": "BOOKING", "paths": ["src/booking/"] }],
+  "securityPaths": ["src/auth/"]
+}

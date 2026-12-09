@@ -37,6 +37,8 @@ test('blockedPath blocks writes to protected paths', () => {
     'ls && rm governance/scope-charter.md',
     "find . -name '*.yml' | xargs rm .github/workflows/ci.yml",
     "perl -pi -e 's/a/b/' governance/scope-charter.md",
+    'cat a > .claude/project.config.json',
+    'sed -i s/a/b/ .claude/project.config.json',
   ];
   for (const c of blocked) assert.ok(blockedPath(c), c);
 });
@@ -71,6 +73,7 @@ test('blockedPath allows reads and new migrations', () => {
     'pnpm typeorm migration:generate src/database/migrations/AddCategory',
     'pnpm test > /dev/null 2>&1',
     'node scripts/kpi-report.mjs evidence/kpi/kpi-log.csv --out evidence/L5/kpi-report.md',
+    'cat .claude/project.config.json',
   ];
   for (const c of allowed) assert.equal(blockedPath(c), null, c);
 });
