@@ -1,7 +1,7 @@
 // agent-kit doctor: checks that the repo matches .claude/project.config.json before any agent relies on it,
 // so a wrong path or a missing skill fails in the test run instead of halfway through an agent session.
-// It assumes no stack: it only reads files and looks commands up on PATH, and never runs anything.
-// Comparing the config with settings.json, workflows and CODEOWNERS comes in a later kit version.
+// It assumes no stack: it only reads files and looks commands up on PATH, and never runs or writes anything;
+// --print gives the settings, --allowedTools and CODEOWNERS snippets to paste by hand.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -9,6 +9,11 @@ import { loadConfig } from './config.mjs';
 
 const CONFIG_REL = '.claude/project.config.json';
 const VERSION_REL = '.claude/agent-kit/VERSION';
+const SETTINGS_REL = '.claude/settings.json';
+const WORKFLOWS_REL = '.github/workflows';
+const CODEOWNERS_FILES = ['.github/CODEOWNERS', 'CODEOWNERS', 'docs/CODEOWNERS']; // GitHub's lookup order
+const PRINT_KINDS = ['settings', 'allowed-tools', 'codeowners'];
+const USAGE = `Usage: node .claude/agent-kit/doctor.mjs [--project <dir>] [--print ${PRINT_KINDS.join('|')}]\n`;
 const VERSION_KEYS = ['version', 'coreSkills'];
 const SEMVER = /^\d+\.\d+\.\d+$/;
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -32,6 +37,7 @@ const prefixExists = (root, prefix) => {
     return false;
   }
 };
+const readText = (p) => { try { return fs.readFileSync(p, 'utf8'); } catch { return null; } };
 // Empty PATH entries are dropped so the current directory is never searched by accident.
 const onPath = (cmd, pathEnv) => pathEnv.split(path.delimiter).filter(Boolean)
   .some((dir) => isExecutable(path.join(dir, cmd)));
@@ -68,6 +74,159 @@ export function readVersion(projectDir) {
   if (names.length === 0) err('coreSkills', 'is required');
   else coreSkills = names;
   return { version, coreSkills, errors };
+}
+
+// Protected paths are prefixes. A folder needs "/**" in deny, or the files inside it stay editable.
+// ".env" stands for every .env variant; Read is denied only for ".env" itself so ".env.example" stays readable.
+const trimSlash = (p) => p.replace(/\/+$/, '');
+const protectedKind = (p, projectDir) => {
+  if (p === '.env') return 'env';
+  return p.endsWith('/') || isDir(path.join(projectDir, p)) ? 'dir' : 'file';
+};
+const denyRules = (p, kind) => {
+  if (kind === 'env') return ['Edit(**/.env*)', 'Read(**/.env)'];
+  return [kind === 'dir' ? `Edit(${trimSlash(p)}/**)` : `Edit(${p})`];
+};
+const protectedKinds = (config, projectDir) => config.protectedPaths.map((p) => [p, protectedKind(p, projectDir)]);
+const codeownersLine = (p, kind) => {
+  if (kind === 'env') return '.env*';
+  return kind === 'dir' ? `/${trimSlash(p)}/` : `/${p}`;
+};
+
+/** Commands an agent must be allowed to run: every check except lintFile (the hook runs it), then fullCheck. */
+function checkCommands(config) {
+  const appChecks = config.apps.flatMap((app) => Object.entries(app.checks ?? {})
+    .filter(([key]) => key !== 'lintFile').map(([, command]) => command));
+  return [...new Set([...appChecks, ...config.fullCheck].map((command) => command.join(' ')))];
+}
+
+/** True when a permission rule lets the agent run `cmd`: `Bash(cmd)`, or `Bash(P:*)` / `Bash(P *)` on a word boundary. */
+export function covers(rule, cmd) {
+  const body = /^Bash\((.*)\)$/.exec(rule)?.[1];
+  if (body === undefined) return false;
+  if (body === cmd) return true;
+  const prefix = /(:\*| \*)$/.test(body) ? body.slice(0, -2) : null;
+  return prefix !== null && (cmd === prefix || cmd.startsWith(`${prefix} `));
+}
+
+// The flag value is a shell argument inside a YAML scalar, so finding the quoted string is enough (no YAML parser);
+// trim() absorbs the line breaks of a list folded at its commas.
+const ALLOWED_TOOLS = /--allowed-?[tT]ools(?:[\s=]+(?:"([^"]*)"|'([^']*)'))?/g;
+const readAllowedTools = (text) => [...text.matchAll(ALLOWED_TOOLS)].map((m) => {
+  const value = m[1] ?? m[2];
+  return value === undefined ? null : value.split(',').map((t) => t.trim()).filter(Boolean);
+});
+// Only an agent that changes code must run the checks; a read-only reviewer does not need them.
+const grantsEdit = (tools) => tools.some((t) => ['Edit', 'Write', 'MultiEdit'].includes(t)
+  || t.startsWith('Edit(') || t.startsWith('Write('));
+
+// Minimal gitignore-style matcher, enough for CODEOWNERS: a leading or inner "/" anchors the pattern at the
+// root, a trailing "/" matches folders only, and "**", "*", "?" are wildcards.
+const parseCodeowners = (text) => text.split('\n').map((l) => l.trim()).filter((l) => l && !l.startsWith('#'))
+  .map((l) => {
+    const [pattern, ...owners] = l.split(/\s+/);
+    const body = trimSlash(pattern);
+    const anchored = body.includes('/');
+    const source = body.replace(/^\//, '').split(/(\*\*|\*|\?)/).map((part) => ({ '**': '.*', '*': '[^/]*', '?': '[^/]' })[part]
+      ?? part.replace(/[.+^${}()|[\]\\]/g, '\\$&')).join('');
+    return { pattern, owners, dirOnly: pattern.endsWith('/'), re: new RegExp(`^${anchored ? '' : '(?:.*/)?'}${source}$`) };
+  });
+/** Owners of `target` (a repo path): the last matching line wins, and a line with no owners leaves it unowned. */
+function ownersOf(codeowners, target, targetIsDir) {
+  const parts = trimSlash(target).split('/');
+  // A pattern owns a path when it matches the path or one of its parent folders.
+  const candidates = parts.map((_, i) => ({ p: parts.slice(0, i + 1).join('/'), dir: i < parts.length - 1 || targetIsDir }));
+  let owners = [];
+  for (const line of codeowners) {
+    if (candidates.some((c) => (c.dir || !line.dirOnly) && line.re.test(c.p))) owners = line.owners;
+  }
+  return owners;
+}
+const findCodeowners = (projectDir) => {
+  const file = CODEOWNERS_FILES.find((f) => isFile(path.join(projectDir, f)));
+  return file ? { file, lines: parseCodeowners(readText(path.join(projectDir, file)) ?? '') } : null;
+};
+const defaultOwner = (lines) => lines.findLast((l) => l.pattern === '*' && l.owners.length)?.owners.join(' ') ?? '@OWNER';
+
+/** The snippet `--print <kind>` writes: rules and lines derived from a valid config, to merge by hand. */
+export function renderPrint(kind, config, projectDir) {
+  const allow = checkCommands(config).map((c) => `Bash(${c}:*)`);
+  const kinds = protectedKinds(config, projectDir);
+  if (kind === 'settings') {
+    const deny = [...new Set(kinds.flatMap(([p, k]) => denyRules(p, k)))];
+    return `${JSON.stringify({ permissions: { allow, deny } }, null, 2)}\n`;
+  }
+  if (kind === 'allowed-tools') return `${allow.join(',')}\n`;
+  const owner = defaultOwner(findCodeowners(projectDir)?.lines ?? []);
+  return kinds.map(([p, k]) => `${codeownersLine(p, k)} ${owner}\n`).join('');
+}
+
+function checkSync(projectDir, config, errors, warnings) {
+  const rel = (p) => path.join(projectDir, p);
+  const kinds = protectedKinds(config, projectDir);
+  const commands = checkCommands(config);
+
+  const settingsText = readText(rel(SETTINGS_REL));
+  let settings;
+  if (settingsText === null) {
+    errors.push(`${SETTINGS_REL}: file not found. Fix: create it; start from --print settings`);
+  } else {
+    try {
+      settings = JSON.parse(settingsText);
+    } catch (e) {
+      errors.push(`${SETTINGS_REL}: is not valid JSON (${e.message}). Fix: correct the JSON syntax`);
+    }
+  }
+  if (settings !== undefined) {
+    const list = (v) => (Array.isArray(v) ? v : []);
+    const deny = list(settings?.permissions?.deny);
+    const allow = list(settings?.permissions?.allow);
+    // Exact rules only: proving that a broader glob covers a path is not worth the matcher it needs.
+    for (const [p, kind] of kinds) {
+      for (const rule of denyRules(p, kind)) {
+        if (!deny.includes(rule)) {
+          errors.push(`${SETTINGS_REL} permissions.deny: no rule "${rule}" for protected path "${p}". `
+            + `Fix: add "${rule}" to permissions.deny`);
+        }
+      }
+    }
+    for (const c of commands) {
+      if (!allow.some((r) => covers(r, c))) {
+        warnings.push(`${SETTINGS_REL} permissions.allow: no rule allows "${c}". Fix: add "Bash(${c}:*)" to permissions.allow`);
+      }
+    }
+  }
+
+  let workflows = [];
+  try { workflows = fs.readdirSync(rel(WORKFLOWS_REL)).filter((n) => /\.ya?ml$/.test(n)).sort(); } catch { /* no workflows */ }
+  for (const name of workflows) {
+    const file = `${WORKFLOWS_REL}/${name}`;
+    for (const tools of readAllowedTools(readText(rel(file)) ?? '')) {
+      if (tools === null) {
+        warnings.push(`${file}: cannot read the --allowedTools value. Fix: quote the comma-separated list`);
+      } else if (grantsEdit(tools)) {
+        for (const c of commands) {
+          if (!tools.some((t) => covers(t, c))) {
+            warnings.push(`${file}: --allowedTools has no rule that allows "${c}". Fix: add Bash(${c}:*) to the list`);
+          }
+        }
+      }
+    }
+  }
+
+  const codeowners = findCodeowners(projectDir);
+  if (!codeowners) {
+    warnings.push('CODEOWNERS: no file in .github/, the repo root or docs/. '
+      + 'Fix: create .github/CODEOWNERS; start from --print codeowners');
+    return;
+  }
+  const owner = defaultOwner(codeowners.lines);
+  for (const [p, kind] of kinds) {
+    if (ownersOf(codeowners.lines, p, kind === 'dir').length === 0) {
+      warnings.push(`${codeowners.file}: protected path "${p}" has no owner. `
+        + `Fix: add the line "${codeownersLine(p, kind)} ${owner}"`);
+    }
+  }
 }
 
 /** Checks the repo against its config. Never throws; returns findings as `<where>: <problem>. Fix: <hint>`. */
@@ -139,21 +298,33 @@ export function runDoctor(projectDir, { pathEnv = process.env.PATH ?? '' } = {})
         + 'Fix: create the skill or correct the name');
     }
   });
+  checkSync(projectDir, config, errors, warnings);
   return { errors, warnings };
 }
 
 function main(argv) {
   let projectDir = path.resolve(here, '../..');
+  let print = null;
   for (let i = 0; i < argv.length; i += 1) {
     if (argv[i] === '--project' && argv[i + 1] !== undefined) {
       projectDir = path.resolve(argv[i + 1]);
       i += 1;
+    } else if (argv[i] === '--print' && PRINT_KINDS.includes(argv[i + 1])) {
+      print = argv[i + 1];
+      i += 1;
     } else {
-      process.stderr.write(`agent-kit doctor: unknown argument "${argv[i]}"\n`
-        + 'Usage: node .claude/agent-kit/doctor.mjs [--project <dir>]\n');
+      process.stderr.write(`agent-kit doctor: unknown argument "${argv[i]}"\n${USAGE}`);
       return 2;
     }
   }
+  if (print) {
+    const { config } = loadConfig(projectDir, CONFIG_REL);
+    if (config) {
+      process.stdout.write(renderPrint(print, config, projectDir));
+      return 0;
+    }
+  }
+  // An invalid config with --print falls through here: report it instead of printing a snippet.
   const { errors, warnings } = runDoctor(projectDir);
   const lines = [...errors.map((e) => `error: ${e}`), ...warnings.map((w) => `warning: ${w}`)];
   lines.push(`agent-kit doctor: ${errors.length} errors, ${warnings.length} warnings`);
@@ -161,6 +332,8 @@ function main(argv) {
   return errors.length ? 1 : 0;
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+// Node resolves a symlinked main module to its real path, so argv[1] must be resolved too or nothing runs.
+const realPath = (p) => { try { return fs.realpathSync(p); } catch { return path.resolve(p); } };
+if (process.argv[1] && realPath(process.argv[1]) === fileURLToPath(import.meta.url)) {
   process.exitCode = main(process.argv.slice(2));
 }
