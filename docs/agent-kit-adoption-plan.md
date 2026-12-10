@@ -1,7 +1,7 @@
 # Plan: tách config agent thành bộ dùng lại được (agent-kit) · v3.1
 
 **Trạng thái:** P0 xong, Owner đã duyệt "plugin + guard ở lại project" và repo `agent-kit` **public** (09/12/2026,
-[agent-kit-decision.md](agent-kit-decision.md)); P1a-1, P1a-2 và P1a-3 xong (schema rút gọn, mục 4; `doctor` kiểm tra nội dung repo và so với `settings.json`, workflow, CODEOWNERS, mục 6); P1b trở đi chưa bắt đầu
+[agent-kit-decision.md](agent-kit-decision.md)); P1a-1, P1a-2 và P1a-3 xong (schema rút gọn, mục 4; `doctor` kiểm tra nội dung repo và so với `settings.json`, workflow, CODEOWNERS, mục 6); P1b xong (hook đọc config, guard và `lib.mjs` chuyển vào `.claude/agent-kit/`, guard fail closed kèm `|| exit 2`, kit và `settings.local.json` thuộc `protectedPaths` + `deny`); P2 trở đi chưa bắt đầu
 **Cập nhật:** 09/12/2026 · **Branch gốc:** `master` · Lịch sử thay đổi: mục 11
 
 ## 1. Mục tiêu và tiêu chí hoàn thành
@@ -238,11 +238,17 @@ và in đúng gợi ý sửa.
 - `lintTarget`/`changedApps` dùng `apps[].path/sources`, xử lý được `path: "."`.
 - `lint-file.mjs` chạy `checks.lintFile`. `typecheck-on-stop.mjs` đổi tên thành `check-on-stop.mjs`, chạy
   `checks.typecheck` (bỏ qua app nào không có). `MAX_BLOCKS` là hằng số 3 của kit; prefix file tạm là hằng số trung lập
-  cộng hash đường dẫn project (hiện `typecheck-on-stop.mjs` viết cứng `shoplab-typecheck-` và `apps/`).
+  cộng hash đường dẫn project (bản cũ `typecheck-on-stop.mjs`, đã xoá ở phase B, viết cứng `shoplab-typecheck-` và `apps/`).
   Trong lúc chưa có plugin, hai hook này nằm ở `.claude/hooks/`.
 - Test hooks chạy trên cả 3 fixture; cập nhật hooks README.
-- Lint (và nếu được, typecheck bằng `// @ts-check`) cho các file `.mjs` trong `.claude/`: hiện `pnpm lint`/`typecheck` chỉ quét `apps/` (Owner đồng ý 09/12).
-- Xem lại: `sources.exts` rỗng thì `lintFile` không bao giờ chạy; cân nhắc bắt buộc không rỗng khi có `lintFile`/`typecheck`.
+- **Lưu ý (phase B):** guard mới đưa `.claude/agent-kit/` vào danh sách core, nên ngay khi `settings.json` trỏ tới guard mới
+  (bước Owner 1), mọi lệnh Bash ghi vào `.claude/agent-kit/` đã bị chặn, sớm hơn bước thêm `deny`. Từ đó, sửa file
+  trong kit cần Owner sửa hoặc cho phép rõ ràng.
+- ~~Lint/typecheck cho các file `.mjs` trong `.claude/`~~ **Quyết định (Owner, 09/12, D8 phương án b):** không làm.
+  Root không có eslint/typescript; làm đúng cần thêm devDeps ở root (dependency mới). Chấp nhận mức hiện tại:
+  `node --test` import hoặc spawn mọi file của kit, nên lỗi cú pháp đã làm `pnpm test` fail.
+- ~~Xem lại `sources.exts` rỗng~~ **Đã xong ở P1a (D9):** `config.mjs` bắt `exts` không rỗng và bắt buộc có `sources`
+  khi có `lintFile`/`typecheck`.
 
 Khoảng 9 file. Owner: sửa đường dẫn hook trong `settings.json` (guard → `.claude/agent-kit/`, `check-on-stop`);
 thêm `.claude/agent-kit/` vào `protectedPaths` của config (sửa tay) và `Edit(.claude/agent-kit/**)` vào `deny` (O4).
@@ -371,7 +377,7 @@ P1b, P2 và P3 chạy song song được sau P1a. Chưa ước lượng thời g
 | Rủi ro | Giảm thiểu |
 |---|---|
 | Gộp coder hoặc viết lại agents làm L5 mất kỷ luật đã sửa ở rules-changelog #2 | Giữ nguyên các câu "cổng" (open-pr chặn khi thiếu handoff; reviewer coi thiếu handoff là major); sau P2 và P5 chạy lại 1 issue L5 thật |
-| Agent làm yếu guard hoặc config trong session local | Sau P1a/P1b, config, guard và `lib.mjs` đều thuộc `protectedPaths` + `deny`. **Hiện tại** `.claude/hooks/lib.mjs` chưa được bảo vệ; ở PR thì `*` trong CODEOWNERS vẫn bắt review |
+| Agent làm yếu guard hoặc config trong session local | Sau P1a/P1b, config, guard và `lib.mjs` đều thuộc `protectedPaths` + `deny`. Guard đã chặn lệnh Bash ghi vào `.claude/agent-kit/` (danh sách core); `deny` cho tool Edit/Write thêm ở bước cuối P1b; ở PR thì `*` trong CODEOWNERS vẫn bắt review |
 | Tắt plugin thì mất lint/check | Chấp nhận được (CI vẫn chạy lint/typecheck); guard không phụ thuộc plugin; deny `Bash(claude plugin:*)` |
 | Hooks/agents của plugin không chạy trong CI | Kiểm chứng ở P5; dự phòng: checkout kit rồi truyền `--plugin-dir` |
 | Repo public làm lộ thông tin riêng của ShopLab | `kit-neutral.test.mjs` chặn thêm handle GitHub, email và số issue trong `templates/` và `fixtures/`; Owner rà trước lần push đầu tiên |
@@ -397,7 +403,7 @@ P1b, P2 và P3 chạy song song được sau P1a. Chưa ước lượng thời g
 | `flow` | quy trình cố định của kit |
 
 Thêm: `securityPaths`; rule "có `lintFile`/`typecheck` thì phải có `sources`"; field lạ bị báo lỗi.
-Thêm vào P1b: lint các file `.mjs` trong `.claude/`.
+Thêm vào P1b: lint các file `.mjs` trong `.claude/` (sau đó Owner chọn không làm, xem P1b D8).
 
 ### v2 → v3 (review sau P0)
 

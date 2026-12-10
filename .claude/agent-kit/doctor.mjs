@@ -15,6 +15,10 @@ const CODEOWNERS_FILES = ['.github/CODEOWNERS', 'CODEOWNERS', 'docs/CODEOWNERS']
 const PRINT_KINDS = ['settings', 'allowed-tools', 'codeowners'];
 const USAGE = `Usage: node .claude/agent-kit/doctor.mjs [--project <dir>] [--print ${PRINT_KINDS.join('|')}]\n`;
 const VERSION_KEYS = ['version', 'coreSkills'];
+const GUARD_REL = '.claude/agent-kit/guard-protected-paths.mjs';
+// `|| exit 2`: Claude Code treats exit 1 as non-blocking, so a missing or unloadable guard must still block.
+const GUARD_HOOK = { matcher: 'Bash', hooks: [{ type: 'command', command: `node "$CLAUDE_PROJECT_DIR/${GUARD_REL}" || exit 2` }] };
+const FAILS_CLOSED = /\|\|\s*exit 2\s*$/;
 const SEMVER = /^\d+\.\d+\.\d+$/;
 const here = path.dirname(fileURLToPath(import.meta.url));
 
@@ -100,6 +104,18 @@ function checkCommands(config) {
   return [...new Set([...appChecks, ...config.fullCheck].map((command) => command.join(' ')))];
 }
 
+// Claude Code runs a hook entry for every tool when its matcher is absent, "" or "*"; otherwise the matcher
+// is a "|" list of tool names.
+const matchesBash = (matcher) => matcher === undefined || matcher === '' || matcher === '*'
+  || (typeof matcher === 'string' && matcher.split('|').map((m) => m.trim()).includes('Bash'));
+/** True when settings register the kit guard as a PreToolUse hook that runs on Bash and fails closed. */
+export function hasGuardHook(settings) {
+  const entries = settings?.hooks?.PreToolUse;
+  return Array.isArray(entries) && entries.some((e) => matchesBash(e?.matcher)
+    && Array.isArray(e?.hooks) && e.hooks.some((h) => typeof h?.command === 'string'
+      && h.command.includes(GUARD_REL) && FAILS_CLOSED.test(h.command)));
+}
+
 /** True when a permission rule lets the agent run `cmd`: `Bash(cmd)`, or `Bash(P:*)` / `Bash(P *)` on a word boundary. */
 export function covers(rule, cmd) {
   const body = /^Bash\((.*)\)$/.exec(rule)?.[1];
@@ -154,7 +170,7 @@ export function renderPrint(kind, config, projectDir) {
   const kinds = protectedKinds(config, projectDir);
   if (kind === 'settings') {
     const deny = [...new Set(kinds.flatMap(([p, k]) => denyRules(p, k)))];
-    return `${JSON.stringify({ permissions: { allow, deny } }, null, 2)}\n`;
+    return `${JSON.stringify({ permissions: { allow, deny }, hooks: { PreToolUse: [GUARD_HOOK] } }, null, 2)}\n`;
   }
   if (kind === 'allowed-tools') return `${allow.join(',')}\n`;
   const owner = defaultOwner(findCodeowners(projectDir)?.lines ?? []);
@@ -194,6 +210,10 @@ function checkSync(projectDir, config, errors, warnings) {
       if (!allow.some((r) => covers(r, c))) {
         warnings.push(`${SETTINGS_REL} permissions.allow: no rule allows "${c}". Fix: add "Bash(${c}:*)" to permissions.allow`);
       }
+    }
+    // deny covers only the Edit/Write tools; without the guard a shell command can still write protected paths.
+    if (!hasGuardHook(settings)) {
+      errors.push(`${SETTINGS_REL} hooks.PreToolUse: no Bash hook runs "${GUARD_REL}" ending in "|| exit 2". Fix: add the hook from --print settings`);
     }
   }
 
