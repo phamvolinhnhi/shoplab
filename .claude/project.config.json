@@ -29,8 +29,8 @@
   ],
   "fullCheck": [["pnpm", "lint"], ["pnpm", "typecheck"], ["pnpm", "test"]],
 
-  "protectedPaths": [".github/workflows", "governance/", ".claude/settings.json",
-                     ".claude/project.config.json", "evidence/kpi/",
+  "protectedPaths": [".github/workflows", "governance/", ".claude/agent-kit/", ".claude/settings.json",
+                     ".claude/project.config.json", ".claude/settings.local.json", "evidence/kpi/",
                      "apps/api/src/database/migrations/", ".env"],
 
   "reviews": [

@@ -17,11 +17,11 @@ const mutate = (fixture, change) => { const c = structuredClone(fixture); change
 const hasErrorAt = (errors, p) => errors.some((e) => e.startsWith(`${p}: `));
 const tempDir = () => fs.mkdtempSync(path.join(os.tmpdir(), 'agent-kit-config-'));
 
-test('the ShopLab config is valid and leaves .claude/agent-kit/ out of protectedPaths (D3)', () => {
+test('the ShopLab config is valid and protects the kit folder and settings.local.json (D3)', () => {
   const { config, errors } = loadConfig(repoRoot);
   assert.deepEqual(errors, []);
-  assert.deepEqual(config.protectedPaths, ['.github/workflows', 'governance/', '.claude/settings.json',
-    '.claude/project.config.json', 'evidence/kpi/', 'apps/api/src/database/migrations/', '.env']);
+  assert.deepEqual(config.protectedPaths, ['.github/workflows', 'governance/', '.claude/agent-kit/', '.claude/settings.json',
+    '.claude/project.config.json', '.claude/settings.local.json', 'evidence/kpi/', 'apps/api/src/database/migrations/', '.env']);
 });
 
 test('the python-single and three-apps fixtures are valid and have the shape AC2 asks for', () => {

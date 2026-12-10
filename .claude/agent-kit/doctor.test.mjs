@@ -220,6 +220,9 @@ test('AC7: readVersion reports a missing file and reads the real VERSION', () =>
   });
 });
 
+const GUARD_MISSING = `${SETTINGS} hooks.PreToolUse: no Bash hook runs ".claude/agent-kit/guard-protected-paths.mjs" ending in "|| exit 2". `
+  + 'Fix: add the hook from --print settings';
+
 test('AC8: the real repo has no doctor errors', () => {
   assert.deepEqual(runDoctor(repoRoot).errors, []);
 });
@@ -339,11 +342,38 @@ const syncCases = [
     { skip: SETTINGS, tweak: both(cut(AGENT_WF, 'Bash(make test:*)'), cut(OWNERS, '/governance/ @OWNER\n')) },
     [NO_SETTINGS], [TOOLS('make test'), UNOWNED('governance/', '/governance/')]],
   ['AC6', 'a settings.json whose deny and allow are not lists', { tweak: (d) => write(path.join(d, SETTINGS), '{"permissions":{"deny":"x"}}') },
-    THREE_DENY.map(DENY), THREE_CMDS.map(ALLOW)],
+    [...THREE_DENY.map(DENY), GUARD_MISSING], THREE_CMDS.map(ALLOW)],
 ];
 for (const [ac, title, opts, errors, warnings] of syncCases) {
   test(`${ac}: ${title} gives exactly the expected findings`, () => {
     assert.deepEqual(doctor(threeApps, opts), { errors, warnings });
+  });
+}
+
+// P1b D7: [title, hooks value (undefined = no hooks key), is the guard found]
+const OLD_GUARD = 'node "$CLAUDE_PROJECT_DIR/.claude/hooks/guard-protected-paths.mjs"';
+const KIT_GUARD = 'node "$CLAUDE_PROJECT_DIR/.claude/agent-kit/guard-protected-paths.mjs" || exit 2';
+const pre = (matcher, command = KIT_GUARD) => ({ PreToolUse: [{ ...(matcher === undefined ? {} : { matcher }),
+  hooks: [{ type: 'command', command }] }] });
+const guardCases = [
+  ['no hooks key', undefined, false],
+  ['the old .claude/hooks/ guard path', pre('Bash', OLD_GUARD), false],
+  ['an Edit matcher', pre('Edit'), false],
+  ['a guard command without "|| exit 2"', pre('Bash', KIT_GUARD.replace(' || exit 2', '')), false],
+  ['PreToolUse that is not a list', { PreToolUse: {} }, false],
+  ['a Bash matcher', pre('Bash'), true],
+  ['a * matcher', pre('*'), true],
+  ['a Bash|Edit matcher', pre('Bash|Edit'), true],
+  ['no matcher', pre(undefined), true],
+];
+for (const [title, hooks, isFound] of guardCases) {
+  test(`D7: ${title} ${isFound ? 'counts as' : 'is not'} the guard hook`, () => {
+    const tweak = edit(SETTINGS, (t) => {
+      const s = JSON.parse(t);
+      if (hooks === undefined) delete s.hooks; else s.hooks = hooks;
+      return JSON.stringify(s);
+    });
+    assert.deepEqual(doctor(threeApps, { tweak }), { errors: isFound ? [] : [GUARD_MISSING], warnings: [] });
   });
 }
 
@@ -397,7 +427,9 @@ test('AC7: --print writes only the renderPrint snippet and exits 0, without runn
     out[kind] = r.stdout;
   }
   const settings = JSON.parse(out.settings);
-  assert.deepEqual(Object.keys(settings), ['permissions']);
+  assert.deepEqual(Object.keys(settings), ['permissions', 'hooks']);
+  assert.deepEqual(settings.hooks, { PreToolUse: [{ matcher: 'Bash',
+    hooks: [{ type: 'command', command: KIT_GUARD }] }] });
   assert.deepEqual(Object.keys(settings.permissions), ['allow', 'deny']);
   assert.deepEqual(settings.permissions.deny, THREE_DENY.map(([, rule]) => rule));
   assert.deepEqual(settings.permissions.allow, THREE_CMDS.map((c) => `Bash(${c}:*)`));
