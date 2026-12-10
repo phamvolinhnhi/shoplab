@@ -17,7 +17,9 @@
   Minimum for every issue: **planner, tester and reviewer**; coders as the plan says (a test-only task
   has no coder), security-reviewer when flagged. Save each output to `.ai/runs/<issue>/NN-<role>.md`
   (see `.ai/runs/README.md`); `open-pr` checks these files, and the AI Review job also checks them on
-  `claude/issue-*` PRs.
+  `claude/issue-*` PRs. Brief subagents with handoff paths, not pasted handoffs; run be-coder and
+  fe-coder in parallel only when the plan fixes the full API contract; for Size M/L call the planner
+  with `model: "opus"` (other models are set in each agent's frontmatter).
 - Finish every task with a report: files changed, tests added, commands run with results,
   what was not verified, open questions.
 - Chat replies and code comments use the `caveman` skill (terse style) to save tokens; this
