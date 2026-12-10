@@ -60,6 +60,9 @@ Prefer the narrowest command while iterating (one file → one app), then the fu
    and Swagger decorators are complete.
 4. Schema changed → new migration via the `db-migration` skill, PR label `needs-human-review`.
 5. No secrets, `console.log` debugging or unrelated changes in the diff.
+6. Nothing the task does not need: before handing off, re-read your own diff and delete dead or
+   duplicate checks, helpers that add nothing, tests that repeat another test, and comments that
+   restate the code.
 
 ## Git & PR
 - Branch from `master`: `feat/B-10-cart-quantity`, `fix/B-20-cart-qty-validation`, `test/…`, `docs/…`, `chore/…`.
