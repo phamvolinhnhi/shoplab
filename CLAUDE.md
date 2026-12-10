@@ -20,5 +20,10 @@
   `claude/issue-*` PRs.
 - Finish every task with a report: files changed, tests added, commands run with results,
   what was not verified, open questions.
-- Chat replies use the `caveman` skill (terse style) to save tokens. Code, commit messages,
-  PR bodies, `.ai/runs/` handoffs and docs keep normal full prose.
+- Chat replies and code comments use the `caveman` skill (terse style) to save tokens; this
+  overrides the skill's own exemption for comments. Comments still explain *why*, and
+  identifiers keep the naming rules in `AGENTS.md`. Commit messages, PR bodies,
+  GitHub issue/PR comments, `.ai/runs/` handoffs and docs keep normal full prose.
+  The end-of-task report may be terse but must keep every section. Warnings and
+  confirmations before destructive actions are always written in full.
+  

@@ -6,7 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadConfig } from './config.mjs';
-import { readVersion, runDoctor } from './doctor.mjs';
+import { covers, readVersion, renderPrint, runDoctor } from './doctor.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(here, '../..');
@@ -14,6 +14,10 @@ const doctorPath = path.join(here, 'doctor.mjs');
 const CFG = '.claude/project.config.json';
 const VERSION = '.claude/agent-kit/VERSION';
 const C = `${CFG} `;
+const SETTINGS = '.claude/settings.json';
+const AGENT_WF = '.github/workflows/agent.yml';
+const REVIEW_WF = '.github/workflows/review.yml';
+const OWNERS = '.github/CODEOWNERS';
 const LINE = /^(error|warning): \S+( [\w.$[\]]+)?: .+\. Fix: .+$/;
 const readJson = (rel) => JSON.parse(fs.readFileSync(path.join(here, rel), 'utf8'));
 const python = readJson('fixtures/python-single.config.json');
@@ -60,6 +64,18 @@ function makeRepo(config, { skip = [] } = {}) {
   }
   for (const cmd of config.fullCheck) command(cmd[0], '.');
   for (const r of config.reviews ?? []) make(`.claude/skills/${r.skill}/SKILL.md`, 'file');
+  // Sync files come last and from renderPrint: folders first, because a protected path is a folder rule only
+  // when it is a folder on disk. agent.yml edits code (folded block, list broken at a comma); review.yml is read-only.
+  make('.github/workflows', 'dir');
+  for (const p of config.protectedPaths) if (p.endsWith('/')) make(p, 'dir');
+  const tools = `Edit,Write,Read,${renderPrint('allowed-tools', config, dir).trim()}`;
+  const cut = tools.indexOf(',', tools.length / 2) + 1;
+  const step = (list) => 'jobs:\n  run:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: anthropics/claude-code-action@v1\n'
+    + `        with:\n          claude_args: >-\n            --max-turns 30\n            --allowedTools "${list}"\n`;
+  make(AGENT_WF, 'file', { text: step(`${tools.slice(0, cut)}\n            ${tools.slice(cut)}`) });
+  make(REVIEW_WF, 'file', { text: step('Read,Grep,Glob') });
+  make(SETTINGS, 'file', { text: renderPrint('settings', config, dir) });
+  make(OWNERS, 'file', { text: renderPrint('codeowners', config, dir) });
   return { dir, pathEnv: path.join(dir, 'bin') };
 }
 const doctor = (config, { skip, tweak } = {}) => {
@@ -264,4 +280,171 @@ test('AC12: doctor.mjs imports only node: built-ins and ./config.mjs, runs nothi
   for (const f of ['doctor.mjs', 'project.config.schema.json', 'VERSION']) {
     assert.doesNotMatch(fs.readFileSync(path.join(here, f), 'utf8'), /shoplab|pnpm|apps\//i, f);
   }
+});
+
+// P1a-3: settings, workflows and CODEOWNERS. Every case starts from a clean three-apps repo and changes one item.
+const THREE_DENY = [['.github/workflows', 'Edit(.github/workflows/**)'], ['governance/', 'Edit(governance/**)'],
+  [SETTINGS, `Edit(${SETTINGS})`], [CFG, `Edit(${CFG})`], ['.claude/agent-kit/', 'Edit(.claude/agent-kit/**)'],
+  ['services/api/migrations/', 'Edit(services/api/migrations/**)'], ['.env', 'Edit(**/.env*)'], ['.env', 'Read(**/.env)']];
+const THREE_CMDS = ['go vet ./...', 'go test ./...', 'mypy worker', 'pytest -q', 'npm run lint', 'npm run typecheck',
+  'npm test', 'make lint', 'make test'];
+const DENY = ([p, rule]) => `${SETTINGS} permissions.deny: no rule "${rule}" for protected path "${p}". `
+  + `Fix: add "${rule}" to permissions.deny`;
+const ALLOW = (c) => `${SETTINGS} permissions.allow: no rule allows "${c}". Fix: add "Bash(${c}:*)" to permissions.allow`;
+const TOOLS = (c) => `${AGENT_WF}: --allowedTools has no rule that allows "${c}". Fix: add Bash(${c}:*) to the list`;
+const UNOWNED = (p, line, owner = '@OWNER', file = OWNERS) => `${file}: protected path "${p}" has no owner. `
+  + `Fix: add the line "${line} ${owner}"`;
+const NO_SETTINGS = `${SETTINGS}: file not found. Fix: create it; start from --print settings`;
+const NO_OWNERS = 'CODEOWNERS: no file in .github/, the repo root or docs/. Fix: create .github/CODEOWNERS; start from --print codeowners';
+const UNREADABLE = `${AGENT_WF}: cannot read the --allowedTools value. Fix: quote the comma-separated list`;
+
+// Tweaks: each one asserts that the text it changes is there, so a case can never pass by changing nothing.
+const edit = (rel, fn) => (dir) => write(path.join(dir, rel), fn(fs.readFileSync(path.join(dir, rel), 'utf8')));
+const cut = (rel, text) => edit(rel, (t) => { assert.ok(t.includes(text), `${rel} lacks ${text}`); return t.replace(text, ''); });
+const setRules = (list, fn) => edit(SETTINGS, (t) => {
+  const s = JSON.parse(t);
+  s.permissions[list] = fn(s.permissions[list]);
+  return JSON.stringify(s, null, 2);
+});
+const dropRule = (list, rule) => setRules(list, (rules) => { assert.ok(rules.includes(rule), rule); return rules.filter((r) => r !== rule); });
+const both = (...fns) => (dir) => fns.forEach((fn) => fn(dir));
+const singleQuoted = edit(AGENT_WF, (t) => t.replace(/--allowedTools "([^"]*)"/, "--allowed-tools '$1'"));
+
+// [AC, title, { skip, tweak }, expected errors, expected warnings]
+const syncCases = [
+  ...THREE_DENY.map((d) => ['AC1', `a missing deny rule ${d[1]}`, { tweak: dropRule('deny', d[1]) }, [DENY(d)], []]),
+  ['AC1', 'Edit(**) alone in deny', { tweak: setRules('deny', () => ['Edit(**)']) }, THREE_DENY.map(DENY), []],
+  ['AC3', 'a missing allow rule', { tweak: dropRule('allow', 'Bash(make test:*)') }, [], [ALLOW('make test')]],
+  ['AC3', 'a Bash(P *) allow rule', { tweak: setRules('allow', (r) => [...r.filter((x) => x !== 'Bash(make test:*)'), 'Bash(make *)']) },
+    [], []],
+  ['AC4', 'a missing rule in the code-changing workflow', { tweak: cut(AGENT_WF, 'Bash(make test:*)') }, [], [TOOLS('make test')]],
+  ['AC4', 'a read-only workflow that allows only some commands',
+    { tweak: edit(REVIEW_WF, (t) => t.replace('Read,Grep,Glob', 'Read,Grep,Glob,Bash(git diff:*)')) }, [], []],
+  ['AC4', "--allowed-tools in single quotes missing a rule", { tweak: both(singleQuoted, cut(AGENT_WF, 'Bash(make lint:*)')) },
+    [], [TOOLS('make lint')]],
+  ['AC4', 'an unquoted --allowedTools value', { tweak: edit(AGENT_WF, (t) => t.replaceAll('"', '')) }, [], [UNREADABLE]],
+  ['AC5', 'a missing folder line', { tweak: cut(OWNERS, '/governance/ @OWNER\n') }, [], [UNOWNED('governance/', '/governance/')]],
+  ['AC5', 'a missing line for a folder found on disk', { tweak: cut(OWNERS, '/.github/workflows/ @OWNER\n') }, [],
+    [UNOWNED('.github/workflows', '/.github/workflows/')]],
+  ['AC5', 'a missing file line', { tweak: cut(OWNERS, `/${CFG} @OWNER\n`) }, [], [UNOWNED(CFG, `/${CFG}`)]],
+  ['AC5', 'a missing .env line', { tweak: cut(OWNERS, '.env* @OWNER\n') }, [], [UNOWNED('.env', '.env*')]],
+  ['AC5', '.github/CODEOWNERS winning over a root CODEOWNERS', { tweak: both(cut(OWNERS, '/governance/ @OWNER\n'),
+    (d) => write(path.join(d, 'CODEOWNERS'), '* @root\n')) }, [], [UNOWNED('governance/', '/governance/')]],
+  ['AC5', 'docs/CODEOWNERS alone', { skip: OWNERS, tweak: (d) => write(path.join(d, 'docs/CODEOWNERS'), '* @d\n/governance/\n') },
+    [], [UNOWNED('governance/', '/governance/', '@d', 'docs/CODEOWNERS')]],
+  ['AC5', 'a root CODEOWNERS alone', { skip: OWNERS, tweak: (d) => write(path.join(d, 'CODEOWNERS'), '* @r\n') },
+    [], []],
+  ['AC5', 'no CODEOWNERS file', { skip: OWNERS }, [], [NO_OWNERS]],
+  ['AC6', 'a missing settings.json, while workflow and CODEOWNERS findings still appear',
+    { skip: SETTINGS, tweak: both(cut(AGENT_WF, 'Bash(make test:*)'), cut(OWNERS, '/governance/ @OWNER\n')) },
+    [NO_SETTINGS], [TOOLS('make test'), UNOWNED('governance/', '/governance/')]],
+  ['AC6', 'a settings.json whose deny and allow are not lists', { tweak: (d) => write(path.join(d, SETTINGS), '{"permissions":{"deny":"x"}}') },
+    THREE_DENY.map(DENY), THREE_CMDS.map(ALLOW)],
+];
+for (const [ac, title, opts, errors, warnings] of syncCases) {
+  test(`${ac}: ${title} gives exactly the expected findings`, () => {
+    assert.deepEqual(doctor(threeApps, opts), { errors, warnings });
+  });
+}
+
+test('AC6: a settings.json with invalid JSON gives one error and skips deny and allow', () => {
+  const r = doctor(threeApps, { tweak: both((d) => write(path.join(d, SETTINGS), '{"permissions":'), cut(OWNERS, '.env* @OWNER\n')) });
+  assert.equal(r.errors.length, 1, r.errors.join('\n'));
+  assert.match(r.errors[0], /^\.claude\/settings\.json: is not valid JSON \(.+\)\. Fix: correct the JSON syntax$/);
+  assert.deepEqual(r.warnings, [UNOWNED('.env', '.env*')]);
+});
+
+// [rule, command, covered]
+const coverCases = [
+  ['Bash(pnpm lint)', 'pnpm lint', true], ['Bash(pnpm lint:*)', 'pnpm lint', true], ['Bash(pnpm:*)', 'pnpm lint', true],
+  ['Bash(pnpm *)', 'pnpm lint', true], ['Bash(pnpm lint *)', 'pnpm lint', true],
+  ['Bash(pnpm --filter api lint:*)', 'pnpm --filter api lint', true],
+  ['Bash(pnp:*)', 'pnpm lint', false], ['Bash(pnpm lint)', 'pnpm lint --fix', false], ['Bash(pnpm lint:*)', 'pnpm lin', false],
+  ['Bash', 'pnpm lint', false], ['Bash(*)', 'pnpm lint', false], ['Read(pnpm lint)', 'pnpm lint', false],
+  ['Bash(pnpm test:*)', 'pnpm lint', false],
+];
+test('AC3: covers matches Bash(C), Bash(P:*) and Bash(P *) on a word boundary only', () => {
+  for (const [rule, cmd, expected] of coverCases) assert.equal(covers(rule, cmd), expected, `${rule} / ${cmd}`);
+});
+
+// The CODEOWNERS matcher is private, so it is tested through files. [protected path, CODEOWNERS, owned]
+const ownerCases = [
+  ['governance/', 'governance/ @a', true], ['governance/', '/gov/ @a', false],
+  ['governance/', '# /governance/ @a', false], ['services/api/migrations/', 'migrations/ @a', true],
+  ['services/api/migrations/', '/migrations/ @a', false], ['services/api/migrations/', '/services/ @a', true],
+  ['services/api/migrations/', '/services/**/migrations/ @a', true], ['services/api/migrations/', '/services/*/ @a', true],
+  ['services/api/migrations/', '/services/*/migrations/ @a', true], ['services/api/migrations/', '/serv?ces/api/ @a', true],
+  [SETTINGS, `/${SETTINGS}/ @a`, false], [SETTINGS, '/.claude/*.json @a', true],
+  [SETTINGS, 'settings.json @a', true], [SETTINGS, '/settings.json @a', false],
+  ['.env', '* @a\n/.env', false], ['.env', '/.env\n* @a', true], ['.env', '* @a @b\n.env* @c', true],
+];
+for (const [p, text, owned] of ownerCases) {
+  test(`AC5: CODEOWNERS ${JSON.stringify(text)} ${owned ? 'owns' : 'does not own'} "${p}"`, () => {
+    const config = changed(python, (c) => { c.protectedPaths = [p]; });
+    const { warnings } = doctor(config, { tweak: (d) => write(path.join(d, OWNERS), `${text}\n`) });
+    assert.equal(warnings.length, owned ? 0 : 1, warnings.join('\n'));
+    if (!owned) assert.match(warnings[0], new RegExp(`^\\.github/CODEOWNERS: protected path "${p.replace(/\./g, '\\.')}" has no owner\\. Fix: add the line "`));
+  });
+}
+
+test('AC7: --print writes only the renderPrint snippet and exits 0, without running checks', () => {
+  const { dir } = makeRepo(threeApps, { skip: 'AGENTS.md' });
+  const out = {};
+  for (const kind of ['settings', 'allowed-tools', 'codeowners']) {
+    const r = cli(['--project', dir, '--print', kind]);
+    assert.equal(r.status, 0, r.stderr);
+    assert.equal(r.stdout, renderPrint(kind, threeApps, dir), kind);
+    out[kind] = r.stdout;
+  }
+  const settings = JSON.parse(out.settings);
+  assert.deepEqual(Object.keys(settings), ['permissions']);
+  assert.deepEqual(Object.keys(settings.permissions), ['allow', 'deny']);
+  assert.deepEqual(settings.permissions.deny, THREE_DENY.map(([, rule]) => rule));
+  assert.deepEqual(settings.permissions.allow, THREE_CMDS.map((c) => `Bash(${c}:*)`));
+  assert.equal(renderPrint('allowed-tools', python, dir), 'Bash(mypy src:*),Bash(pytest -q:*),Bash(ruff check .:*)\n');
+  write(path.join(dir, OWNERS), '* @x @y\n');
+  assert.match(cli(['--project', dir, '--print', 'codeowners']).stdout, /^\/\.github\/workflows\/ @x @y\n\/governance\/ @x @y\n/);
+});
+
+test('AC7: --print with an invalid config exits 1 with findings and no snippet; bare or unknown --print exits 2', () => {
+  const { dir } = makeRepo({ ...threeApps, bogus: 1 });
+  const r = cli(['--project', dir, '--print', 'settings']);
+  assert.equal(r.status, 1, r.stderr);
+  assert.deepEqual(outLines(r), [`error: ${C}bogus: is not a known key. Fix: use only ${ALLOWED_TOP}`,
+    'agent-kit doctor: 1 errors, 0 warnings']);
+  for (const args of [['--print'], ['--print', 'bogus'], ['--project', dir, '--print']]) {
+    const bad = cli(args);
+    assert.equal(bad.status, 2, args.join(' '));
+    assert.equal(bad.stdout, '');
+    assert.match(bad.stderr, /Usage: .*\[--print settings\|allowed-tools\|codeowners\]/);
+  }
+});
+
+test('AC8: the CLI run through a symlink prints the summary and exits 0 clean, 1 broken', () => {
+  const link = path.join(tempDir(), 'doctor-link.mjs');
+  fs.symlinkSync(doctorPath, link);
+  const run = (repo) => spawnSync(process.execPath, [link, '--project', repo.dir],
+    { encoding: 'utf8', env: { ...process.env, PATH: repo.pathEnv } });
+  const ok = run(makeRepo(python));
+  assert.equal(ok.status, 0, ok.stderr);
+  assert.equal(ok.stdout, 'agent-kit doctor: 0 errors, 0 warnings\n');
+  const broken = run(makeRepo(python, { skip: 'AGENTS.md' }));
+  assert.equal(broken.status, 1, broken.stderr);
+  assert.equal(outLines(broken).at(-1), 'agent-kit doctor: 1 errors, 0 warnings');
+});
+
+test('AC9: the ShopLab repo has no finding about settings, workflows or CODEOWNERS', () => {
+  const { errors, warnings } = runDoctor(repoRoot);
+  const sync = [...errors, ...warnings].filter((f) => /^(\.claude\/settings\.json|\.github\/|CODEOWNERS|docs\/CODEOWNERS)/.test(f));
+  assert.deepEqual(sync, []);
+});
+
+test('AC10: the CLI, with and without --print, leaves every file byte-identical', () => {
+  const { dir, pathEnv } = makeRepo(threeApps);
+  const snapshot = () => Object.fromEntries(fs.readdirSync(dir, { recursive: true })
+    .filter((r) => fs.statSync(path.join(dir, r)).isFile()).map((r) => [r, fs.readFileSync(path.join(dir, r))]));
+  const before = snapshot();
+  for (const kind of ['settings', 'allowed-tools', 'codeowners']) cli(['--project', dir, '--print', kind]);
+  cli(['--project', dir], { pathEnv });
+  assert.deepEqual(snapshot(), before);
 });

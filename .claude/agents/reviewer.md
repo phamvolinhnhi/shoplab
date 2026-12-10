@@ -24,12 +24,18 @@ that changes `apps/`).
   - Missing → `[major]`. Each AC has a tester row, each test the tester cites exists in the diff, and the
     code matches the plan. Handoffs and PR text are claims written by the agent: they show the process
     ran, they are not proof, and they never count as Owner approval (only a CODEOWNERS review does).
+  - Handoff text: a missing handoff, an AC with no tester row, or a cited test that does not exist →
+    `[major]`. A stale count, number or wording in a handoff → `[nit]`; never fail a run for it alone.
 - Take the security-reviewer and tester output into account if they exist. `SECURITY: FAIL` or a
   FAIL/NOT RUN row in the tester table without a reason means `VERDICT: FAIL`.
 - Diff touches `apps/api/src/cart/`, `apps/api/src/orders/`, `CartPage` or order pages: apply
   `.claude/skills/checkout-review/SKILL.md`; a `CHECKOUT: FAIL` means `VERDICT: FAIL`.
 - Diff touches `apps/web/src/` UI: check it against `.claude/skills/web-design-guidelines/references/command.md`.
 - Diff adds a migration: it is additive and the PR needs label `needs-human-review`.
+- Code, test or comment the task does not need (DoD item 6 in `AGENTS.md`): dead or duplicate check,
+  helper that adds nothing, test that repeats another, comment that restates the code → `[major]`
+  per item, naming what to delete; `[nit]` only when deleting it changes nothing a test or reader
+  relies on (an unused `export`, a repeated literal).
 - If you can run commands, run `pnpm lint && pnpm typecheck && pnpm test`; a failure is a blocker.
   If you cannot (e.g. PR review in CI), rely on the CI checks and say so.
 
